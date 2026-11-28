@@ -1004,11 +1004,34 @@ function buildStatusEmbed(statusData, config, serverName) {
   return { embed, components: [row] };
 }
 
+async function deleteOwnMessages(channel) {
+  for (let i = 0; i < 8; i++) {
+    const batch = await channel.messages.fetch({ limit: 100 }).catch(() => null);
+    if (!batch || batch.size === 0) break;
+    const mine = [...batch.values()].filter((m) => m.author?.id === client.user?.id);
+    if (mine.length === 0) break;
+    const fresh = mine.filter((m) => Date.now() - m.createdTimestamp < 13 * 24 * 60 * 60 * 1000);
+    const old = mine.filter((m) => Date.now() - m.createdTimestamp >= 13 * 24 * 60 * 60 * 1000);
+    if (fresh.length > 1) {
+      await channel.bulkDelete(fresh, true).catch(async () => {
+        for (const m of fresh) await m.delete().catch(() => {});
+      });
+    } else if (fresh.length === 1) {
+      await fresh[0].delete().catch(() => {});
+    }
+    for (const m of old) await m.delete().catch(() => {});
+    if (batch.size < 100) break;
+  }
+}
+
 async function sendMinecraftStatus(channel, config) {
   if (!config) return;
   const statusData = await getAllServerStatus(config);
   const { velocity } = statusData;
   const server = config.serverDisplayName || 'Server';
+
+  await deleteOwnMessages(channel);
+  lastStatusMessageId = null;
 
   if (lastStatus === false && velocity.online) {
     await channel.send({ embeds: [new EmbedBuilder().setColor(0x57F287).setTitle(`🟢 ${server} ist wieder online!`).setTimestamp()] });
@@ -1018,10 +1041,6 @@ async function sendMinecraftStatus(channel, config) {
   }
   lastStatus = velocity.online;
 
-  if (lastStatusMessageId) {
-    const old = await channel.messages.fetch(lastStatusMessageId).catch(() => null);
-    if (old) await old.delete().catch(() => {});
-  }
   const built = buildStatusEmbed(statusData, config, server);
   const msg = await channel.send({ embeds: [built.embed], components: built.components });
   lastStatusMessageId = msg.id;
