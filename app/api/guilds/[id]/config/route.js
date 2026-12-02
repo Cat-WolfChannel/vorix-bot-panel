@@ -21,6 +21,8 @@ const empty = {
   welcomeChannelId: '',
   autoRoleId: '',
   mcStatusChannelId: '',
+  mcStatusIntervalMinutes: 5,
+  mcStatusOnlyOnChange: true,
   mcHost: '',
   mcPort: '25565',
   mcPaper1Name: 'Paper 1',
@@ -36,6 +38,13 @@ const empty = {
   mcPaper4Host: '',
   mcPaper4Port: '25569',
 };
+
+function clampInterval(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n) || n < 0) return 5;
+  if (n === 0) return 0;
+  return Math.min(1440, Math.max(1, Math.round(n)));
+}
 
 export async function GET(_req, { params }) {
   const session = await getServerSession(authOptions);
@@ -82,6 +91,8 @@ export async function POST(req, { params }) {
         welcomeChannelId: body.welcomeChannelId || '',
         autoRoleId: body.autoRoleId || '',
         mcStatusChannelId: body.mcStatusChannelId || '',
+        mcStatusIntervalMinutes: clampInterval(body.mcStatusIntervalMinutes),
+        mcStatusOnlyOnChange: body.mcStatusOnlyOnChange !== false,
         mcHost: body.mcHost || '',
         mcPort: body.mcPort || '25565',
         mcPaper1Name: body.mcPaper1Name || 'Paper 1',
