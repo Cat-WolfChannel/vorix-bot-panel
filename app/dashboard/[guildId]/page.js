@@ -15,6 +15,7 @@ const emptyConfig = {
   enableWelcome: true,
   enableAutoRole: true,
   enableTickets: true,
+  enableTicketAi: true,
   enableAnnounce: true,
   enableMcStatus: true,
   enableSupportVoice: true,
@@ -68,20 +69,7 @@ const TextInput = memo(function TextInput({ label, value, onChange, placeholder,
     <div className={disabled ? 'field-disabled' : ''}>
       <label htmlFor={fieldKey}>{label}</label>
       {hint && <p className="muted" style={{ marginBottom: '0.35rem', fontSize: '0.85rem' }}>{hint}</p>}
-      <input
-        id={fieldKey}
-        name={fieldKey}
-        type="text"
-        inputMode={inputMode || 'text'}
-        autoComplete="off"
-        autoCorrect="off"
-        autoCapitalize="none"
-        spellCheck={false}
-        value={value ?? ''}
-        placeholder={placeholder || ''}
-        disabled={disabled}
-        onChange={(e) => onChange(fieldKey, e.target.value)}
-      />
+      <input id={fieldKey} name={fieldKey} type="text" inputMode={inputMode || 'text'} autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false} value={value ?? ''} placeholder={placeholder || ''} disabled={disabled} onChange={(e) => onChange(fieldKey, e.target.value)} />
     </div>
   );
 });
@@ -119,13 +107,7 @@ function Toggle({ checked, onChange, label, id }) {
     <label className="toggle-row" htmlFor={id}>
       <span className="toggle-label">{label}</span>
       <div className="toggle-wrap">
-        <input
-          id={id}
-          type="checkbox"
-          className="toggle-input"
-          checked={!!checked}
-          onChange={(e) => onChange(e.target.checked)}
-        />
+        <input id={id} type="checkbox" className="toggle-input" checked={!!checked} onChange={(e) => onChange(e.target.checked)} />
         <span className="toggle-slider" />
       </div>
     </label>
@@ -153,14 +135,11 @@ export default function GuildSettings() {
   const profileRef = useRef(null);
 
   useEffect(() => {
-    if (status === 'unauthenticated') {
-      router.replace('/');
-    }
+    if (status === 'unauthenticated') router.replace('/');
   }, [status, router]);
 
   useEffect(() => {
     if (status !== 'authenticated' || !guildId) return;
-
     Promise.all([
       fetch(`/api/guilds/${guildId}/channels`).then((r) => r.json()),
       fetch(`/api/guilds/${guildId}/roles`).then((r) => r.json()),
@@ -189,6 +168,7 @@ export default function GuildSettings() {
           enableWelcome: cfg.enableWelcome !== false,
           enableAutoRole: cfg.enableAutoRole !== false,
           enableTickets: cfg.enableTickets !== false,
+          enableTicketAi: cfg.enableTicketAi !== false,
           enableAnnounce: cfg.enableAnnounce !== false,
           enableMcStatus: cfg.enableMcStatus !== false,
           enableSupportVoice: cfg.enableSupportVoice !== false,
@@ -202,9 +182,7 @@ export default function GuildSettings() {
 
   useEffect(() => {
     function onDocClick(e) {
-      if (profileRef.current && !profileRef.current.contains(e.target)) {
-        setProfileOpen(false);
-      }
+      if (profileRef.current && !profileRef.current.contains(e.target)) setProfileOpen(false);
     }
     document.addEventListener('click', onDocClick);
     return () => document.removeEventListener('click', onDocClick);
@@ -215,9 +193,7 @@ export default function GuildSettings() {
       const next = { ...prev, [key]: value };
       if (key === 'serverDisplayName') {
         const oldDefault = prev.serverDisplayName ? `${prev.serverDisplayName} Team` : '';
-        if (!prev.teamName || prev.teamName === oldDefault) {
-          next.teamName = value ? `${value} Team` : '';
-        }
+        if (!prev.teamName || prev.teamName === oldDefault) next.teamName = value ? `${value} Team` : '';
       }
       return next;
     });
@@ -230,9 +206,7 @@ export default function GuildSettings() {
   const toggleAnnounceRole = useCallback((roleId) => {
     setConfig((prev) => {
       const current = prev.announceRoleIds || [];
-      const next = current.includes(roleId)
-        ? current.filter((id) => id !== roleId)
-        : [...current, roleId];
+      const next = current.includes(roleId) ? current.filter((id) => id !== roleId) : [...current, roleId];
       return { ...prev, announceRoleIds: next };
     });
   }, []);
@@ -245,9 +219,7 @@ export default function GuildSettings() {
   }
 
   async function save() {
-    if (typeof document !== 'undefined' && document.activeElement instanceof HTMLElement) {
-      document.activeElement.blur();
-    }
+    if (typeof document !== 'undefined' && document.activeElement instanceof HTMLElement) document.activeElement.blur();
     setSaving(true);
     setMessage('');
     setError('');
@@ -270,19 +242,10 @@ export default function GuildSettings() {
   }
 
   if (status === 'unauthenticated') {
-    return (
-      <div className="container">
-        <p className="muted">Weiterleitung...</p>
-      </div>
-    );
+    return (<div className="container"><p className="muted">Weiterleitung...</p></div>);
   }
-
   if (status === 'loading' || loading) {
-    return (
-      <div className="container">
-        <p className="muted">Laden...</p>
-      </div>
-    );
+    return (<div className="container"><p className="muted">Laden...</p></div>);
   }
 
   const user = session?.user;
@@ -293,48 +256,23 @@ export default function GuildSettings() {
   return (
     <div className="container">
       <header className="topbar">
-        <button
-          type="button"
-          className="icon-btn"
-          aria-label="Menü öffnen"
-          onClick={() => {
-            setNavOpen(true);
-            setProfileOpen(false);
-          }}
-        >
-          <span className="hamburger">
-            <span />
-            <span />
-            <span />
-          </span>
+        <button type="button" className="icon-btn" aria-label="Menü öffnen" onClick={() => { setNavOpen(true); setProfileOpen(false); }}>
+          <span className="hamburger"><span /><span /><span /></span>
         </button>
-
         <div className="topbar-title">
           <div className="logo-title">{sectionLabel}</div>
           <p className="muted topbar-sub">{guildName || guildId}</p>
         </div>
-
         <div className="profile-menu" ref={profileRef}>
-          <button
-            type="button"
-            className="avatar-btn"
-            aria-label="Profilmenü"
-            onClick={() => setProfileOpen((v) => !v)}
-          >
-            {user?.image ? (
-              <img src={user.image} alt="" className="profile-avatar" />
-            ) : (
-              <div className="profile-avatar profile-avatar-placeholder">
-                {(user?.name || '?').charAt(0)}
-              </div>
+          <button type="button" className="avatar-btn" aria-label="Profilmenü" onClick={() => setProfileOpen((v) => !v)}>
+            {user?.image ? (<img src={user.image} alt="" className="profile-avatar" />) : (
+              <div className="profile-avatar profile-avatar-placeholder">{(user?.name || '?').charAt(0)}</div>
             )}
           </button>
           {profileOpen && (
             <div className="profile-dropdown">
               <div className="profile-dropdown-name">{user?.name || 'Discord'}</div>
-              <button type="button" className="profile-dropdown-item danger" onClick={doSignOut}>
-                Abmelden
-              </button>
+              <button type="button" className="profile-dropdown-item danger" onClick={doSignOut}>Abmelden</button>
             </div>
           )}
         </div>
@@ -346,42 +284,22 @@ export default function GuildSettings() {
           <aside className="nav-drawer">
             <div className="nav-drawer-head">
               <span className="logo-title">Funktionen</span>
-              <button type="button" className="icon-btn" aria-label="Schließen" onClick={() => setNavOpen(false)}>
-                ✕
-              </button>
+              <button type="button" className="icon-btn" aria-label="Schließen" onClick={() => setNavOpen(false)}>✕</button>
             </div>
             <nav className="nav-sections">
               <div className="nav-section">
                 <div className="nav-section-title">Server</div>
-                <Link href="/dashboard" className="nav-item" onClick={() => setNavOpen(false)}>
-                  ← Zurück zu Servern
-                </Link>
+                <Link href="/dashboard" className="nav-item" onClick={() => setNavOpen(false)}>← Zurück zu Servern</Link>
               </div>
               <div className="nav-section">
                 <div className="nav-section-title">Einstellungen</div>
                 {SECTIONS.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    className={`nav-item${activeSection === item.id ? ' active' : ''}`}
-                    onClick={() => openSection(item.id)}
-                  >
-                    {item.label}
-                  </button>
+                  <button key={item.id} type="button" className={`nav-item${activeSection === item.id ? ' active' : ''}`} onClick={() => openSection(item.id)}>{item.label}</button>
                 ))}
               </div>
               <div className="nav-section">
                 <div className="nav-section-title">Konto</div>
-                <button
-                  type="button"
-                  className="nav-item"
-                  onClick={() => {
-                    setNavOpen(false);
-                    doSignOut();
-                  }}
-                >
-                  Abmelden
-                </button>
+                <button type="button" className="nav-item" onClick={() => { setNavOpen(false); doSignOut(); }}>Abmelden</button>
               </div>
             </nav>
           </aside>
@@ -423,6 +341,10 @@ export default function GuildSettings() {
           <Toggle id="enableTickets" label="Ticket-System" checked={config.enableTickets} onChange={(v) => setToggle('enableTickets', v)} />
           <div className={config.enableTickets ? '' : 'fields-off'}>
             <ChannelSelect label="Ticket-Log Kanal" fieldKey="ticketLogChannelId" value={config.ticketLogChannelId} onChange={setField} channels={textChannels} disabled={!config.enableTickets} />
+            <Toggle id="enableTicketAi" label="KI-Hilfe in Tickets" checked={config.enableTicketAi} onChange={(v) => setToggle('enableTicketAi', v)} />
+            <p className="muted" style={{ marginBottom: '1rem', fontSize: '0.85rem' }}>
+              An = Bot kann mit KI antworten (Gemini). Aus = nur Team, keine KI-Antworten.
+            </p>
           </div>
           <Toggle id="enableSupportVoice" label="Support-Sprachkanal Logging" checked={config.enableSupportVoice} onChange={(v) => setToggle('enableSupportVoice', v)} />
           <div className={config.enableSupportVoice ? '' : 'fields-off'}>
@@ -463,14 +385,9 @@ export default function GuildSettings() {
             <ChannelSelect label="Status-Kanal" fieldKey="mcStatusChannelId" value={config.mcStatusChannelId} onChange={setField} channels={textChannels} disabled={!config.enableMcStatus} />
             <div className={!config.enableMcStatus ? 'field-disabled' : ''}>
               <label htmlFor="mcStatusIntervalMinutes">Auto-Update Intervall</label>
-              <p className="muted" style={{ marginBottom: '0.35rem', fontSize: '0.85rem' }}>0 = nur Knopf.</p>
               <select id="mcStatusIntervalMinutes" name="mcStatusIntervalMinutes" value={intervalKnown ? String(intervalValue) : String(intervalValue || 5)} disabled={!config.enableMcStatus} onChange={(e) => setField('mcStatusIntervalMinutes', Number(e.target.value))}>
-                {!intervalKnown && Number.isFinite(intervalValue) && (
-                  <option value={intervalValue}>Alle {intervalValue} Minuten (aktuell)</option>
-                )}
-                {INTERVAL_OPTIONS.map((o) => (
-                  <option key={o.value} value={o.value}>{o.label}</option>
-                ))}
+                {!intervalKnown && Number.isFinite(intervalValue) && (<option value={intervalValue}>Alle {intervalValue} Minuten (aktuell)</option>)}
+                {INTERVAL_OPTIONS.map((o) => (<option key={o.value} value={o.value}>{o.label}</option>))}
               </select>
             </div>
             <Toggle id="mcStatusOnlyOnChange" label="Nur senden wenn sich etwas ändert" checked={config.mcStatusOnlyOnChange} onChange={(v) => setToggle('mcStatusOnlyOnChange', v)} />
@@ -495,9 +412,7 @@ export default function GuildSettings() {
       )}
 
       <div className="sticky-save">
-        <button type="button" className="btn" onClick={save} disabled={saving}>
-          {saving ? 'Speichert...' : 'Einstellungen speichern'}
-        </button>
+        <button type="button" className="btn" onClick={save} disabled={saving}>{saving ? 'Speichert...' : 'Einstellungen speichern'}</button>
       </div>
     </div>
   );
