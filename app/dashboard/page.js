@@ -148,7 +148,12 @@ export default function Dashboard() {
         </>
       )}
 
-      <h2 style={{ marginBottom: '1rem', fontSize: '1.15rem' }}>Deine Server (Bot ist online)</h2>
+      <h2 style={{ marginBottom: '1.15rem', fontSize: '1.1rem', opacity: 0.95 }}>
+        Deine Server
+      </h2>
+      <p className="muted" style={{ marginTop: '-0.65rem', marginBottom: '1.15rem' }}>
+        Bot ist online · Server auswählen zum Einstellen
+      </p>
 
       {error && <div className="alert alert-error">{error}</div>}
 
