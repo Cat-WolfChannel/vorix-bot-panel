@@ -40,7 +40,6 @@ select,
 input,
 textarea {
   font: inherit;
-  /* verhindert iOS-Zoom beim Tippen */
   font-size: 16px !important;
 }
 
@@ -62,6 +61,12 @@ textarea {
   border-radius: 14px;
   padding: 1.1rem;
   margin-bottom: 1rem;
+  transition: opacity 0.2s, border-color 0.2s;
+}
+
+.card.card-off {
+  opacity: 0.72;
+  border-color: #252033;
 }
 
 @media (min-width: 768px) {
@@ -72,7 +77,15 @@ textarea {
 
 .card h3 {
   font-size: 1.05rem;
+  margin: 0;
+}
+
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   margin-bottom: 0.85rem;
+  gap: 0.75rem;
 }
 
 .btn {
@@ -115,6 +128,13 @@ textarea {
 
 .btn-secondary:hover {
   border-color: var(--purple);
+}
+
+.btn-sm {
+  min-height: 40px;
+  padding: 0.5rem 1rem;
+  font-size: 0.9rem !important;
+  width: auto;
 }
 
 .guild-grid {
@@ -182,6 +202,46 @@ textarea {
   flex-shrink: 0;
 }
 
+/* Profile header */
+.profile-header {
+  align-items: center;
+}
+
+.profile-left {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.profile-row {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.profile-avatar {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--purple);
+  flex-shrink: 0;
+}
+
+.profile-avatar-placeholder {
+  background: var(--purple-dim);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 1.25rem;
+  color: white;
+}
+
+.back-link {
+  font-size: 0.9rem;
+}
+
 label {
   display: block;
   font-size: 0.9rem;
@@ -204,6 +264,12 @@ input[type="number"] {
   -webkit-appearance: none;
 }
 
+select:disabled,
+input:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 select:focus,
 input:focus {
   outline: none;
@@ -221,6 +287,17 @@ input:focus {
   .field-grid {
     grid-template-columns: 1fr 1fr;
   }
+}
+
+.field-disabled {
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.fields-off {
+  opacity: 0.45;
+  pointer-events: none;
+  filter: grayscale(0.3);
 }
 
 .header {
@@ -295,7 +372,74 @@ input:focus {
   margin-right: auto;
 }
 
-/* Checkbox-Liste für Rollen (Handy-freundlich) */
+/* Toggle switch */
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.65rem 0;
+  margin-bottom: 0.35rem;
+  cursor: pointer;
+  user-select: none;
+}
+
+.toggle-label {
+  font-size: 0.95rem;
+  color: var(--text);
+  font-weight: 500;
+}
+
+.toggle-wrap {
+  position: relative;
+  width: 52px;
+  height: 30px;
+  flex-shrink: 0;
+}
+
+.toggle-input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+  position: absolute;
+}
+
+.toggle-slider {
+  position: absolute;
+  inset: 0;
+  background: #3a2f52;
+  border-radius: 30px;
+  transition: background 0.2s;
+  border: 1px solid var(--border);
+}
+
+.toggle-slider::before {
+  content: '';
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  left: 2px;
+  top: 2px;
+  background: #c4b5e0;
+  border-radius: 50%;
+  transition: transform 0.2s, background 0.2s;
+}
+
+.toggle-input:checked + .toggle-slider {
+  background: var(--purple);
+  border-color: var(--purple);
+}
+
+.toggle-input:checked + .toggle-slider::before {
+  transform: translateX(22px);
+  background: white;
+}
+
+.toggle-input:focus-visible + .toggle-slider {
+  box-shadow: 0 0 0 2px rgba(155, 48, 255, 0.4);
+}
+
+/* Checkbox-Liste für Rollen */
 .checkbox-list {
   display: flex;
   flex-direction: column;
