@@ -1,7 +1,7 @@
 'use client';
 
 import { useSession, signIn, signOut } from 'next-auth/react';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import Link from 'next/link';
 
 export default function Dashboard() {
@@ -9,6 +9,9 @@ export default function Dashboard() {
   const [guilds, setGuilds] = useState([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
+  const [navOpen, setNavOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const profileRef = useRef(null);
 
   useEffect(() => {
     if (status === 'unauthenticated') return;
@@ -23,6 +26,16 @@ export default function Dashboard() {
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
   }, [status]);
+
+  useEffect(() => {
+    function onDocClick(e) {
+      if (profileRef.current && !profileRef.current.contains(e.target)) {
+        setProfileOpen(false);
+      }
+    }
+    document.addEventListener('click', onDocClick);
+    return () => document.removeEventListener('click', onDocClick);
+  }, []);
 
   if (status === 'loading') {
     return (
@@ -49,9 +62,34 @@ export default function Dashboard() {
 
   return (
     <div className="container">
-      <div className="header profile-header">
-        <div className="profile-left">
-          <div className="profile-row">
+      <header className="topbar">
+        <button
+          type="button"
+          className="icon-btn"
+          aria-label="Menü öffnen"
+          onClick={() => {
+            setNavOpen(true);
+            setProfileOpen(false);
+          }}
+        >
+          <span className="hamburger">
+            <span />
+            <span />
+            <span />
+          </span>
+        </button>
+
+        <div className="topbar-title">
+          <div className="logo-title">VØRIX Panel</div>
+        </div>
+
+        <div className="profile-menu" ref={profileRef}>
+          <button
+            type="button"
+            className="avatar-btn"
+            aria-label="Profilmenü"
+            onClick={() => setProfileOpen((v) => !v)}
+          >
             {user?.image ? (
               <img src={user.image} alt="" className="profile-avatar" />
             ) : (
@@ -59,18 +97,56 @@ export default function Dashboard() {
                 {(user?.name || '?').charAt(0)}
               </div>
             )}
-            <div>
-              <div className="logo-title">VØRIX Panel</div>
-              <p className="muted" style={{ marginTop: '0.15rem' }}>
-                {user?.name || 'Discord'}
-              </p>
+          </button>
+          {profileOpen && (
+            <div className="profile-dropdown">
+              <div className="profile-dropdown-name">{user?.name || 'Discord'}</div>
+              <button type="button" className="profile-dropdown-item danger" onClick={() => signOut()}>
+                Abmelden
+              </button>
             </div>
-          </div>
+          )}
         </div>
-        <button type="button" className="btn btn-secondary btn-sm" onClick={() => signOut()}>
-          Abmelden
-        </button>
-      </div>
+      </header>
+
+      {navOpen && (
+        <>
+          <div className="nav-backdrop" onClick={() => setNavOpen(false)} />
+          <aside className="nav-drawer">
+            <div className="nav-drawer-head">
+              <span className="logo-title">Menü</span>
+              <button type="button" className="icon-btn" aria-label="Schließen" onClick={() => setNavOpen(false)}>
+                ✕
+              </button>
+            </div>
+            <nav className="nav-sections">
+              <div className="nav-section">
+                <div className="nav-section-title">Übersicht</div>
+                <button
+                  type="button"
+                  className="nav-item active"
+                  onClick={() => setNavOpen(false)}
+                >
+                  Server-Liste
+                </button>
+              </div>
+              <div className="nav-section">
+                <div className="nav-section-title">Konto</div>
+                <button
+                  type="button"
+                  className="nav-item"
+                  onClick={() => {
+                    setNavOpen(false);
+                    signOut();
+                  }}
+                >
+                  Abmelden
+                </button>
+              </div>
+            </nav>
+          </aside>
+        </>
+      )}
 
       <h2 style={{ marginBottom: '1rem', fontSize: '1.15rem' }}>Deine Server (Bot ist online)</h2>
 
