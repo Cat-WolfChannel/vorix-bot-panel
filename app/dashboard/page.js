@@ -59,6 +59,8 @@ export default function Dashboard() {
   }
 
   const user = session?.user;
+  const withBot = guilds.filter((g) => g.botPresent);
+  const withoutBot = guilds.filter((g) => !g.botPresent);
 
   return (
     <div className="container">
@@ -148,12 +150,12 @@ export default function Dashboard() {
         </>
       )}
 
-      <h2 style={{ marginBottom: '1.15rem', fontSize: '1.1rem', opacity: 0.95 }}>
-        Deine Server
-      </h2>
-      <p className="muted" style={{ marginTop: '-0.65rem', marginBottom: '1.15rem' }}>
-        Bot ist online · Server auswählen zum Einstellen
-      </p>
+      <div className="servers-hero">
+        <h2 className="servers-heading">Deine Server</h2>
+        <p className="muted servers-sub">
+          Nur Server, auf denen du <strong>Administrator</strong> bist
+        </p>
+      </div>
 
       {error && <div className="alert alert-error">{error}</div>}
 
@@ -162,25 +164,75 @@ export default function Dashboard() {
       ) : guilds.length === 0 ? (
         <div className="card">
           <p className="muted">
-            Der Bot ist auf keinem Server, oder der Bot-Token fehlt in den
-            Environment Variables.
+            Keine Server gefunden, auf denen du Administrator bist.
           </p>
         </div>
       ) : (
-        <div className="guild-grid">
-          {guilds.map((g) => (
-            <Link key={g.id} href={`/dashboard/${g.id}`} className="guild-card">
-              {g.icon ? (
-                <img src={g.icon} alt="" className="guild-icon" />
-              ) : (
-                <div className="guild-icon-placeholder">
-                  {g.name?.charAt(0) || '?'}
-                </div>
-              )}
-              <span>{g.name}</span>
-            </Link>
-          ))}
-        </div>
+        <>
+          {withBot.length > 0 && (
+            <div className="server-group">
+              <div className="server-group-label">
+                <span className="dot dot-online" /> Bot ist online
+              </div>
+              <div className="guild-grid">
+                {withBot.map((g) => (
+                  <Link key={g.id} href={`/dashboard/${g.id}`} className="guild-card guild-card-online">
+                    <div className="guild-card-glow" />
+                    {g.icon ? (
+                      <img src={g.icon} alt="" className="guild-icon" />
+                    ) : (
+                      <div className="guild-icon-placeholder">
+                        {g.name?.charAt(0) || '?'}
+                      </div>
+                    )}
+                    <div className="guild-meta">
+                      <span className="guild-name">{g.name}</span>
+                      <span className="guild-badge badge-online">Bereit</span>
+                    </div>
+                    <span className="guild-arrow">→</span>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {withoutBot.length > 0 && (
+            <div className="server-group">
+              <div className="server-group-label">
+                <span className="dot dot-offline" /> Bot fehlt – einladen
+              </div>
+              <div className="guild-grid">
+                {withoutBot.map((g) => (
+                  <div key={g.id} className="guild-card guild-card-offline">
+                    {g.icon ? (
+                      <img src={g.icon} alt="" className="guild-icon guild-icon-dim" />
+                    ) : (
+                      <div className="guild-icon-placeholder guild-icon-dim">
+                        {g.name?.charAt(0) || '?'}
+                      </div>
+                    )}
+                    <div className="guild-meta">
+                      <span className="guild-name">{g.name}</span>
+                      <span className="guild-badge badge-invite">Du musst ihn einladen</span>
+                    </div>
+                    {g.inviteUrl ? (
+                      <a
+                        className="btn btn-sm btn-invite"
+                        href={g.inviteUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        Einladen
+                      </a>
+                    ) : (
+                      <span className="muted" style={{ fontSize: '0.8rem' }}>Kein Link</span>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </>
       )}
     </div>
   );
