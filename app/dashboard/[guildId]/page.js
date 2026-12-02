@@ -22,6 +22,8 @@ const emptyConfig = {
   welcomeChannelId: '',
   autoRoleId: '',
   mcStatusChannelId: '',
+  mcStatusIntervalMinutes: 5,
+  mcStatusOnlyOnChange: true,
   mcHost: '',
   mcPort: '25565',
   mcPaper1Name: 'Paper 1',
@@ -37,6 +39,17 @@ const emptyConfig = {
   mcPaper4Host: '',
   mcPaper4Port: '25569',
 };
+
+const INTERVAL_OPTIONS = [
+  { value: 0, label: 'Kein Auto-Update (nur Knopf)' },
+  { value: 1, label: 'Jede Minute' },
+  { value: 2, label: 'Alle 2 Minuten' },
+  { value: 5, label: 'Alle 5 Minuten' },
+  { value: 10, label: 'Alle 10 Minuten' },
+  { value: 15, label: 'Alle 15 Minuten' },
+  { value: 30, label: 'Alle 30 Minuten' },
+  { value: 60, label: 'Jede Stunde' },
+];
 
 const TextInput = memo(function TextInput({ label, value, onChange, placeholder, inputMode, fieldKey, hint, disabled }) {
   return (
@@ -141,6 +154,8 @@ export default function GuildSettings() {
         const g = Array.isArray(guilds) ? guilds.find((x) => x.id === guildId) : null;
         const name = g?.name || '';
         setGuildName(name);
+        const intervalRaw = Number(cfg.mcStatusIntervalMinutes);
+        const interval = Number.isFinite(intervalRaw) ? intervalRaw : 5;
         setConfig({
           ...emptyConfig,
           ...cfg,
@@ -153,6 +168,8 @@ export default function GuildSettings() {
           enableAnnounce: cfg.enableAnnounce !== false,
           enableMcStatus: cfg.enableMcStatus !== false,
           enableSupportVoice: cfg.enableSupportVoice !== false,
+          mcStatusIntervalMinutes: interval,
+          mcStatusOnlyOnChange: cfg.mcStatusOnlyOnChange !== false,
         });
       })
       .catch((err) => setError(err.message))
@@ -230,10 +247,11 @@ export default function GuildSettings() {
   }
 
   const user = session?.user;
+  const intervalValue = Number(config.mcStatusIntervalMinutes);
+  const intervalKnown = INTERVAL_OPTIONS.some((o) => o.value === intervalValue);
 
   return (
     <div className="container">
-      {/* Header mit Discord-Profilbild */}
       <div className="header profile-header">
         <div className="profile-left">
           <Link href="/dashboard" className="muted back-link">
@@ -263,7 +281,6 @@ export default function GuildSettings() {
       {message && <div className="alert alert-success">{message}</div>}
       {error && <div className="alert alert-error">{error}</div>}
 
-      {/* Kategorie: Allgemein / Namen */}
       <div className="card">
         <div className="card-head">
           <h3>Allgemein</h3>
@@ -298,7 +315,6 @@ export default function GuildSettings() {
         />
       </div>
 
-      {/* Kategorie: Willkommen & Auto-Role */}
       <div className={`card ${!config.enableWelcome && !config.enableAutoRole ? 'card-off' : ''}`}>
         <div className="card-head">
           <h3>Willkommen & Auto-Role</h3>
@@ -337,7 +353,6 @@ export default function GuildSettings() {
         </div>
       </div>
 
-      {/* Kategorie: Tickets & Support */}
       <div className={`card ${!config.enableTickets && !config.enableSupportVoice ? 'card-off' : ''}`}>
         <div className="card-head">
           <h3>Tickets & Support</h3>
@@ -376,7 +391,6 @@ export default function GuildSettings() {
         </div>
       </div>
 
-      {/* Kategorie: Ankündigungen */}
       <div className={`card ${!config.enableAnnounce ? 'card-off' : ''}`}>
         <div className="card-head">
           <h3>Ankündigungen</h3>
@@ -417,7 +431,6 @@ export default function GuildSettings() {
         </div>
       </div>
 
-      {/* Kategorie: Minecraft Status */}
       <div className={`card ${!config.enableMcStatus ? 'card-off' : ''}`}>
         <div className="card-head">
           <h3>Minecraft Status</h3>
@@ -432,6 +445,7 @@ export default function GuildSettings() {
           <p className="muted" style={{ marginBottom: '1rem' }}>
             Host/IP und Port. Leer = nicht anzeigen. Bot löscht nur Status-Nachrichten in diesem Kanal.
           </p>
+
           <ChannelSelect
             label="Status-Kanal"
             fieldKey="mcStatusChannelId"
@@ -440,6 +454,41 @@ export default function GuildSettings() {
             channels={textChannels}
             disabled={!config.enableMcStatus}
           />
+
+          <div className={!config.enableMcStatus ? 'field-disabled' : ''}>
+            <label htmlFor="mcStatusIntervalMinutes">Auto-Update Intervall</label>
+            <p className="muted" style={{ marginBottom: '0.35rem', fontSize: '0.85rem' }}>
+              0 = kein automatisches Senden, nur über den Aktualisieren-Knopf.
+            </p>
+            <select
+              id="mcStatusIntervalMinutes"
+              name="mcStatusIntervalMinutes"
+              value={intervalKnown ? String(intervalValue) : String(intervalValue || 5)}
+              disabled={!config.enableMcStatus}
+              onChange={(e) => setField('mcStatusIntervalMinutes', Number(e.target.value))}
+            >
+              {!intervalKnown && Number.isFinite(intervalValue) && (
+                <option value={intervalValue}>Alle {intervalValue} Minuten (aktuell)</option>
+              )}
+              {INTERVAL_OPTIONS.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <Toggle
+            id="mcStatusOnlyOnChange"
+            label="Nur senden wenn sich etwas ändert"
+            checked={config.mcStatusOnlyOnChange}
+            onChange={(v) => setToggle('mcStatusOnlyOnChange', v)}
+          />
+          <p className="muted" style={{ marginBottom: '1rem', fontSize: '0.85rem' }}>
+            An = neue Nachricht nur bei Online/Offline oder Spielerwechsel. Aus = bei jedem Intervall neu senden.
+            Der Aktualisieren-Knopf funktioniert immer.
+          </p>
+
           <div className="field-grid">
             <TextInput label="Velocity / Proxy Host" fieldKey="mcHost" value={config.mcHost} onChange={setField} placeholder="play.example.com" disabled={!config.enableMcStatus} />
             <TextInput label="Velocity / Proxy Port" fieldKey="mcPort" value={config.mcPort} onChange={setField} placeholder="25565" inputMode="numeric" disabled={!config.enableMcStatus} />
