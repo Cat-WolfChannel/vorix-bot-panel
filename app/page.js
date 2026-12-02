@@ -25,11 +25,14 @@ export default function Home() {
         {status === 'loading' ? (
           <p className="muted">Laden...</p>
         ) : session ? (
-          <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center' }}>
+          <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center', flexWrap: 'wrap' }}>
             <button className="btn" onClick={() => router.push('/dashboard')}>
               Zum Dashboard
             </button>
-            <button className="btn btn-secondary" onClick={() => signOut()}>
+            <button
+              className="btn btn-secondary"
+              onClick={() => signOut({ callbackUrl: '/' })}
+            >
               Abmelden
             </button>
           </div>
