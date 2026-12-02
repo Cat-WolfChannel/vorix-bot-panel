@@ -75,7 +75,6 @@ textarea {
   }
 }
 
-/* ─── Top bar ─── */
 .topbar {
   display: flex;
   align-items: center;
@@ -213,14 +212,8 @@ textarea {
 }
 
 @keyframes pop-in {
-  from {
-    opacity: 0;
-    transform: translateY(-6px) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
+  from { opacity: 0; transform: translateY(-6px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 .profile-dropdown-name {
@@ -253,7 +246,6 @@ textarea {
   color: #ff7b7e;
 }
 
-/* ─── Side drawer ─── */
 .nav-backdrop {
   position: fixed;
   inset: 0;
@@ -285,12 +277,8 @@ textarea {
 }
 
 @keyframes drawer-in {
-  from {
-    transform: translateX(-100%);
-  }
-  to {
-    transform: translateX(0);
-  }
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
 }
 
 .nav-drawer-head {
@@ -335,7 +323,6 @@ textarea {
   font-weight: 500;
   min-height: 46px;
   transition: background 0.12s, color 0.12s, box-shadow 0.12s;
-  position: relative;
 }
 
 a.nav-item {
@@ -352,7 +339,6 @@ a.nav-item {
   box-shadow: inset 3px 0 0 var(--purple);
 }
 
-/* ─── Cards ─── */
 .card {
   background: var(--card);
   backdrop-filter: blur(12px);
@@ -362,19 +348,12 @@ a.nav-item {
   padding: 1.25rem;
   margin-bottom: 1rem;
   box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.04);
-  transition: opacity 0.2s, border-color 0.2s, box-shadow 0.2s;
   animation: section-in 0.28s ease-out;
 }
 
 @keyframes section-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 .card.card-off {
@@ -392,7 +371,6 @@ a.nav-item {
   font-size: 1.08rem;
   margin: 0;
   font-weight: 650;
-  letter-spacing: -0.01em;
 }
 
 .card-head {
@@ -405,7 +383,6 @@ a.nav-item {
   border-bottom: 1px solid rgba(140, 90, 220, 0.12);
 }
 
-/* ─── Buttons ─── */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -419,45 +396,27 @@ a.nav-item {
   min-height: 48px;
   cursor: pointer;
   font-weight: 600;
-  letter-spacing: 0.01em;
   transition: transform 0.12s, box-shadow 0.15s, filter 0.15s;
   width: 100%;
   box-shadow: 0 4px 20px rgba(155, 48, 255, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.15);
 }
 
 @media (min-width: 640px) {
-  .btn {
-    width: auto;
-  }
+  .btn { width: auto; }
 }
 
 .btn:hover {
   filter: brightness(1.06);
-  box-shadow: 0 6px 28px rgba(155, 48, 255, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.18);
 }
 
-.btn:active {
-  transform: scale(0.98);
-}
-
-.btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-  filter: none;
-  box-shadow: none;
-}
+.btn:active { transform: scale(0.98); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; filter: none; box-shadow: none; }
 
 .btn-secondary {
   background: rgba(30, 18, 48, 0.8);
   border: 1px solid var(--border);
   color: var(--text);
   box-shadow: none;
-}
-
-.btn-secondary:hover {
-  border-color: var(--border-strong);
-  filter: none;
-  box-shadow: 0 0 0 3px rgba(178, 75, 255, 0.1);
 }
 
 .btn-sm {
@@ -467,7 +426,58 @@ a.nav-item {
   width: auto;
 }
 
-/* ─── Guild grid ─── */
+.btn-invite {
+  flex-shrink: 0;
+  background: linear-gradient(135deg, #6d5cff, #9b30ff);
+  text-decoration: none;
+  color: white !important;
+}
+
+/* Server list */
+.servers-hero {
+  margin-bottom: 1.25rem;
+}
+
+.servers-heading {
+  font-size: 1.2rem;
+  margin-bottom: 0.25rem;
+}
+
+.servers-sub {
+  font-size: 0.9rem;
+}
+
+.server-group {
+  margin-bottom: 1.75rem;
+}
+
+.server-group-label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+  margin-bottom: 0.75rem;
+  letter-spacing: 0.02em;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.dot-online {
+  background: var(--success);
+  box-shadow: 0 0 8px rgba(87, 242, 135, 0.6);
+}
+
+.dot-offline {
+  background: #8878a8;
+}
+
 .guild-grid {
   display: grid;
   grid-template-columns: 1fr;
@@ -475,18 +485,15 @@ a.nav-item {
 }
 
 @media (min-width: 520px) {
-  .guild-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
+  .guild-grid { grid-template-columns: repeat(2, 1fr); }
 }
 
 @media (min-width: 900px) {
-  .guild-grid {
-    grid-template-columns: repeat(3, 1fr);
-  }
+  .guild-grid { grid-template-columns: repeat(3, 1fr); }
 }
 
 .guild-card {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 0.9rem;
@@ -495,16 +502,27 @@ a.nav-item {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 1.05rem 1.1rem;
-  min-height: 76px;
+  min-height: 80px;
   cursor: pointer;
   transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s;
   color: var(--text);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
-  font-weight: 550;
+  overflow: hidden;
 }
 
-.guild-card:active {
-  border-color: var(--purple);
+.guild-card-offline {
+  cursor: default;
+}
+
+.guild-card-online {
+  border-color: rgba(87, 242, 135, 0.25);
+}
+
+.guild-card-glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 0% 50%, rgba(87, 242, 135, 0.08), transparent 55%);
+  pointer-events: none;
 }
 
 @media (hover: hover) {
@@ -513,16 +531,22 @@ a.nav-item {
     transform: translateY(-3px);
     box-shadow: 0 10px 28px rgba(0, 0, 0, 0.3), 0 0 24px rgba(155, 48, 255, 0.12);
   }
+  .guild-card-offline:hover {
+    transform: none;
+  }
 }
 
 .guild-icon {
   width: 50px;
   height: 50px;
   border-radius: 50%;
-  background: var(--border);
   object-fit: cover;
   flex-shrink: 0;
   box-shadow: 0 0 0 2px rgba(178, 75, 255, 0.25);
+}
+
+.guild-icon-dim {
+  opacity: 0.75;
 }
 
 .guild-icon-placeholder {
@@ -536,10 +560,51 @@ a.nav-item {
   font-weight: 700;
   font-size: 1.15rem;
   flex-shrink: 0;
-  box-shadow: 0 0 0 2px rgba(178, 75, 255, 0.25);
 }
 
-/* ─── Forms ─── */
+.guild-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.guild-name {
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.guild-badge {
+  display: inline-flex;
+  align-self: flex-start;
+  font-size: 0.72rem;
+  font-weight: 650;
+  padding: 0.2rem 0.5rem;
+  border-radius: 999px;
+  letter-spacing: 0.02em;
+}
+
+.badge-online {
+  background: rgba(87, 242, 135, 0.14);
+  color: var(--success);
+  border: 1px solid rgba(87, 242, 135, 0.35);
+}
+
+.badge-invite {
+  background: rgba(178, 75, 255, 0.12);
+  color: var(--purple-bright);
+  border: 1px solid rgba(178, 75, 255, 0.3);
+}
+
+.guild-arrow {
+  color: var(--muted);
+  font-size: 1.1rem;
+  flex-shrink: 0;
+}
+
 label {
   display: block;
   font-size: 0.88rem;
@@ -585,30 +650,11 @@ input:focus {
 }
 
 @media (min-width: 700px) {
-  .field-grid {
-    grid-template-columns: 1fr 1fr;
-  }
+  .field-grid { grid-template-columns: 1fr 1fr; }
 }
 
-.field-disabled {
-  opacity: 0.55;
-  pointer-events: none;
-}
-
-.fields-off {
-  opacity: 0.42;
-  pointer-events: none;
-  filter: grayscale(0.25);
-}
-
-.header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  margin-bottom: 1.25rem;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-}
+.field-disabled { opacity: 0.55; pointer-events: none; }
+.fields-off { opacity: 0.42; pointer-events: none; filter: grayscale(0.25); }
 
 .logo-title {
   font-size: 1.22rem;
@@ -621,22 +667,16 @@ input:focus {
 }
 
 @media (min-width: 768px) {
-  .logo-title {
-    font-size: 1.42rem;
-  }
+  .logo-title { font-size: 1.42rem; }
 }
 
-.muted {
-  color: var(--muted);
-  font-size: 0.9rem;
-}
+.muted { color: var(--muted); font-size: 0.9rem; }
 
 .alert {
   padding: 0.9rem 1.05rem;
   border-radius: var(--radius-sm);
   margin-bottom: 1rem;
   font-size: 0.94rem;
-  animation: section-in 0.22s ease-out;
 }
 
 .alert-success {
@@ -656,15 +696,9 @@ input:focus {
   padding: 4rem 1rem 3rem;
 }
 
-.hero h1 {
-  font-size: 1.9rem;
-  margin-bottom: 0.85rem;
-}
-
+.hero h1 { font-size: 1.9rem; margin-bottom: 0.85rem; }
 @media (min-width: 768px) {
-  .hero h1 {
-    font-size: 2.4rem;
-  }
+  .hero h1 { font-size: 2.4rem; }
 }
 
 .hero p {
@@ -673,10 +707,8 @@ input:focus {
   max-width: 420px;
   margin-left: auto;
   margin-right: auto;
-  font-size: 1.02rem;
 }
 
-/* ─── Toggle ─── */
 .toggle-row {
   display: flex;
   align-items: center;
@@ -686,7 +718,6 @@ input:focus {
   margin-bottom: 0.4rem;
   cursor: pointer;
   user-select: none;
-  border-radius: 10px;
 }
 
 .toggle-label {
@@ -727,8 +758,7 @@ input:focus {
   top: 2px;
   background: #c4b5e0;
   border-radius: 50%;
-  transition: transform 0.2s, background 0.2s, box-shadow 0.2s;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+  transition: transform 0.2s, background 0.2s;
 }
 
 .toggle-input:checked + .toggle-slider {
@@ -742,17 +772,12 @@ input:focus {
   background: white;
 }
 
-.toggle-input:focus-visible + .toggle-slider {
-  box-shadow: 0 0 0 3px rgba(178, 75, 255, 0.35);
-}
-
 .checkbox-list {
   display: flex;
   flex-direction: column;
   gap: 0.3rem;
   max-height: 280px;
   overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
   margin-bottom: 1rem;
   padding: 0.4rem;
   border: 1px solid var(--border);
@@ -768,33 +793,15 @@ input:focus {
   border-radius: 10px;
   cursor: pointer;
   min-height: 48px;
-  user-select: none;
-  transition: background 0.12s;
-}
-
-.checkbox-item:hover {
-  background: rgba(178, 75, 255, 0.08);
-}
-
-.checkbox-item:active {
-  background: rgba(178, 75, 255, 0.14);
 }
 
 .checkbox-item input {
   width: 20px;
   height: 20px;
-  min-height: 20px;
   margin: 0;
   accent-color: var(--purple);
-  flex-shrink: 0;
 }
 
-.checkbox-item span {
-  font-size: 0.98rem;
-  color: var(--text);
-}
-
-/* ─── Sticky save ─── */
 .sticky-save {
   position: fixed;
   left: 0;
@@ -819,18 +826,11 @@ input:focus {
     background: none;
     margin-top: 0.75rem;
   }
-
   .sticky-save .btn {
     width: auto;
     display: inline-flex;
   }
-
-  .container {
-    padding-bottom: 2rem;
-  }
+  .container { padding-bottom: 2rem; }
 }
 
-h2 {
-  font-weight: 650;
-  letter-spacing: -0.02em;
-}
+h2 { font-weight: 650; letter-spacing: -0.02em; }
