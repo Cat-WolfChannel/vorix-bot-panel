@@ -2,10 +2,16 @@
 
 import { useSession, signIn, signOut } from 'next-auth/react';
 import { useEffect, useState, useRef } from 'react';
+import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+
+function doSignOut() {
+  signOut({ callbackUrl: '/' });
+}
 
 export default function Dashboard() {
   const { data: session, status } = useSession();
+  const router = useRouter();
   const [guilds, setGuilds] = useState([]);
   const [botError, setBotError] = useState('');
   const [error, setError] = useState('');
@@ -15,21 +21,24 @@ export default function Dashboard() {
   const profileRef = useRef(null);
 
   useEffect(() => {
-    if (status === 'unauthenticated') return;
+    if (status === 'unauthenticated') {
+      router.replace('/');
+      return;
+    }
     if (status !== 'authenticated') return;
 
+    setLoading(true);
     fetch('/api/guilds')
       .then(async (res) => {
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Fehler');
-        // API: { guilds, botError } oder altes Array
         const list = Array.isArray(data) ? data : Array.isArray(data?.guilds) ? data.guilds : [];
         setGuilds(list);
         if (!Array.isArray(data) && data?.botError) setBotError(String(data.botError));
       })
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
-  }, [status]);
+  }, [status, router]);
 
   useEffect(() => {
     function onDocClick(e) {
@@ -41,23 +50,18 @@ export default function Dashboard() {
     return () => document.removeEventListener('click', onDocClick);
   }, []);
 
-  if (status === 'loading') {
+  if (status === 'unauthenticated') {
     return (
       <div className="container">
-        <p className="muted">Laden...</p>
+        <p className="muted">Weiterleitung...</p>
       </div>
     );
   }
 
-  if (status === 'unauthenticated') {
+  if (status === 'loading') {
     return (
       <div className="container">
-        <div className="hero">
-          <p className="muted">Bitte zuerst anmelden.</p>
-          <button className="btn" onClick={() => signIn('discord')}>
-            Mit Discord anmelden
-          </button>
-        </div>
+        <p className="muted">Laden...</p>
       </div>
     );
   }
@@ -107,7 +111,7 @@ export default function Dashboard() {
           {profileOpen && (
             <div className="profile-dropdown">
               <div className="profile-dropdown-name">{user?.name || 'Discord'}</div>
-              <button type="button" className="profile-dropdown-item danger" onClick={() => signOut()}>
+              <button type="button" className="profile-dropdown-item danger" onClick={doSignOut}>
                 Abmelden
               </button>
             </div>
@@ -143,7 +147,7 @@ export default function Dashboard() {
                   className="nav-item"
                   onClick={() => {
                     setNavOpen(false);
-                    signOut();
+                    doSignOut();
                   }}
                 >
                   Abmelden
@@ -173,7 +177,7 @@ export default function Dashboard() {
       ) : guilds.length === 0 ? (
         <div className="card">
           <p className="muted">
-            Keine Server gefunden, auf denen du Administrator bist.
+            Keine Server gefunden.
           </p>
         </div>
       ) : (
