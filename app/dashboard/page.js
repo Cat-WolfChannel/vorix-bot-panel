@@ -45,19 +45,34 @@ export default function Dashboard() {
     );
   }
 
+  const user = session?.user;
+
   return (
     <div className="container">
-      <div className="header">
-        <div>
-          <div className="logo-title">VØRIX Panel</div>
-          <p className="muted">Angemeldet als {session.user?.name}</p>
+      <div className="header profile-header">
+        <div className="profile-left">
+          <div className="profile-row">
+            {user?.image ? (
+              <img src={user.image} alt="" className="profile-avatar" />
+            ) : (
+              <div className="profile-avatar profile-avatar-placeholder">
+                {(user?.name || '?').charAt(0)}
+              </div>
+            )}
+            <div>
+              <div className="logo-title">VØRIX Panel</div>
+              <p className="muted" style={{ marginTop: '0.15rem' }}>
+                {user?.name || 'Discord'}
+              </p>
+            </div>
+          </div>
         </div>
-        <button className="btn btn-secondary" onClick={() => signOut()}>
+        <button type="button" className="btn btn-secondary btn-sm" onClick={() => signOut()}>
           Abmelden
         </button>
       </div>
 
-      <h2 style={{ marginBottom: '1rem' }}>Deine Server (Bot ist online)</h2>
+      <h2 style={{ marginBottom: '1rem', fontSize: '1.15rem' }}>Deine Server (Bot ist online)</h2>
 
       {error && <div className="alert alert-error">{error}</div>}
 
