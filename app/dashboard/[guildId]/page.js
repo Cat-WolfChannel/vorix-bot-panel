@@ -51,17 +51,12 @@ const INTERVAL_OPTIONS = [
   { value: 60, label: 'Jede Stunde' },
 ];
 
-const NAV_SECTIONS = [
-  {
-    title: 'Navigation',
-    items: [
-      { id: 'sec-allgemein', label: 'Allgemein' },
-      { id: 'sec-welcome', label: 'Willkommen & Auto-Role' },
-      { id: 'sec-tickets', label: 'Tickets & Support' },
-      { id: 'sec-announce', label: 'Ankündigungen' },
-      { id: 'sec-mc', label: 'Minecraft Status' },
-    ],
-  },
+const SECTIONS = [
+  { id: 'allgemein', label: 'Allgemein' },
+  { id: 'welcome', label: 'Willkommen & Auto-Role' },
+  { id: 'tickets', label: 'Tickets & Support' },
+  { id: 'announce', label: 'Ankündigungen' },
+  { id: 'mc', label: 'Minecraft Status' },
 ];
 
 const TextInput = memo(function TextInput({ label, value, onChange, placeholder, inputMode, fieldKey, hint, disabled }) {
@@ -149,6 +144,7 @@ export default function GuildSettings() {
   const [loading, setLoading] = useState(true);
   const [navOpen, setNavOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [activeSection, setActiveSection] = useState('allgemein');
   const profileRef = useRef(null);
 
   useEffect(() => {
@@ -229,10 +225,11 @@ export default function GuildSettings() {
     });
   }, []);
 
-  function scrollToSection(id) {
+  function openSection(id) {
+    setActiveSection(id);
     setNavOpen(false);
-    const el = document.getElementById(id);
-    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    setMessage('');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   async function save() {
@@ -281,6 +278,7 @@ export default function GuildSettings() {
   const user = session?.user;
   const intervalValue = Number(config.mcStatusIntervalMinutes);
   const intervalKnown = INTERVAL_OPTIONS.some((o) => o.value === intervalValue);
+  const sectionLabel = SECTIONS.find((s) => s.id === activeSection)?.label || 'Einstellungen';
 
   return (
     <div className="container">
@@ -302,7 +300,7 @@ export default function GuildSettings() {
         </button>
 
         <div className="topbar-title">
-          <div className="logo-title">Server einstellen</div>
+          <div className="logo-title">{sectionLabel}</div>
           <p className="muted topbar-sub">{guildName || guildId}</p>
         </div>
 
@@ -349,21 +347,19 @@ export default function GuildSettings() {
                   ← Zurück zu Servern
                 </Link>
               </div>
-              {NAV_SECTIONS.map((sec) => (
-                <div key={sec.title} className="nav-section">
-                  <div className="nav-section-title">{sec.title}</div>
-                  {sec.items.map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      className="nav-item"
-                      onClick={() => scrollToSection(item.id)}
-                    >
-                      {item.label}
-                    </button>
-                  ))}
-                </div>
-              ))}
+              <div className="nav-section">
+                <div className="nav-section-title">Einstellungen</div>
+                {SECTIONS.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={`nav-item${activeSection === item.id ? ' active' : ''}`}
+                    onClick={() => openSection(item.id)}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
               <div className="nav-section">
                 <div className="nav-section-title">Konto</div>
                 <button
@@ -385,232 +381,242 @@ export default function GuildSettings() {
       {message && <div className="alert alert-success">{message}</div>}
       {error && <div className="alert alert-error">{error}</div>}
 
-      <div className="card" id="sec-allgemein">
-        <div className="card-head">
-          <h3>Allgemein</h3>
-        </div>
-        <p className="muted" style={{ marginBottom: '1rem' }}>
-          Namen für Willkommen, Tickets und KI-Texte.
-        </p>
-        <div className="field-grid">
-          <TextInput
-            label="Server-Anzeigename"
-            fieldKey="serverDisplayName"
-            value={config.serverDisplayName}
-            onChange={setField}
-            placeholder={guildName || 'VØRIX SMP'}
-            hint="Standard = Discord-Servername"
-          />
-          <TextInput
-            label="Team-Name"
-            fieldKey="teamName"
-            value={config.teamName}
-            onChange={setField}
-            placeholder={config.serverDisplayName ? `${config.serverDisplayName} Team` : 'Servername Team'}
-            hint="Standard = Anzeigename + „ Team“"
-          />
-        </div>
-        <RoleSelect
-          label="Team-Rolle (für Mentions & Rechte)"
-          fieldKey="teamRoleId"
-          value={config.teamRoleId}
-          onChange={setField}
-          roles={roles}
-        />
-      </div>
-
-      <div className={`card ${!config.enableWelcome && !config.enableAutoRole ? 'card-off' : ''}`} id="sec-welcome">
-        <div className="card-head">
-          <h3>Willkommen & Auto-Role</h3>
-        </div>
-        <Toggle
-          id="enableWelcome"
-          label="Willkommensnachricht"
-          checked={config.enableWelcome}
-          onChange={(v) => setToggle('enableWelcome', v)}
-        />
-        <div className={config.enableWelcome ? '' : 'fields-off'}>
-          <ChannelSelect
-            label="Willkommens-Kanal"
-            fieldKey="welcomeChannelId"
-            value={config.welcomeChannelId}
-            onChange={setField}
-            channels={textChannels}
-            disabled={!config.enableWelcome}
-          />
-        </div>
-        <Toggle
-          id="enableAutoRole"
-          label="Auto-Role beim Joinen"
-          checked={config.enableAutoRole}
-          onChange={(v) => setToggle('enableAutoRole', v)}
-        />
-        <div className={config.enableAutoRole ? '' : 'fields-off'}>
+      {activeSection === 'allgemein' && (
+        <div className="card">
+          <div className="card-head">
+            <h3>Allgemein</h3>
+          </div>
+          <p className="muted" style={{ marginBottom: '1rem' }}>
+            Namen für Willkommen, Tickets und KI-Texte.
+          </p>
+          <div className="field-grid">
+            <TextInput
+              label="Server-Anzeigename"
+              fieldKey="serverDisplayName"
+              value={config.serverDisplayName}
+              onChange={setField}
+              placeholder={guildName || 'VØRIX SMP'}
+              hint="Standard = Discord-Servername"
+            />
+            <TextInput
+              label="Team-Name"
+              fieldKey="teamName"
+              value={config.teamName}
+              onChange={setField}
+              placeholder={config.serverDisplayName ? `${config.serverDisplayName} Team` : 'Servername Team'}
+              hint="Standard = Anzeigename + „ Team“"
+            />
+          </div>
           <RoleSelect
-            label="Auto-Role"
-            fieldKey="autoRoleId"
-            value={config.autoRoleId}
+            label="Team-Rolle (für Mentions & Rechte)"
+            fieldKey="teamRoleId"
+            value={config.teamRoleId}
             onChange={setField}
             roles={roles}
-            disabled={!config.enableAutoRole}
           />
         </div>
-      </div>
+      )}
 
-      <div className={`card ${!config.enableTickets && !config.enableSupportVoice ? 'card-off' : ''}`} id="sec-tickets">
-        <div className="card-head">
-          <h3>Tickets & Support</h3>
-        </div>
-        <Toggle
-          id="enableTickets"
-          label="Ticket-System"
-          checked={config.enableTickets}
-          onChange={(v) => setToggle('enableTickets', v)}
-        />
-        <div className={config.enableTickets ? '' : 'fields-off'}>
-          <ChannelSelect
-            label="Ticket-Log Kanal"
-            fieldKey="ticketLogChannelId"
-            value={config.ticketLogChannelId}
-            onChange={setField}
-            channels={textChannels}
-            disabled={!config.enableTickets}
-          />
-        </div>
-        <Toggle
-          id="enableSupportVoice"
-          label="Support-Sprachkanal Logging"
-          checked={config.enableSupportVoice}
-          onChange={(v) => setToggle('enableSupportVoice', v)}
-        />
-        <div className={config.enableSupportVoice ? '' : 'fields-off'}>
-          <ChannelSelect
-            label="Support-Sprachkanal"
-            fieldKey="supportVoiceChannelId"
-            value={config.supportVoiceChannelId}
-            onChange={setField}
-            channels={voiceChannels}
-            disabled={!config.enableSupportVoice}
-          />
-        </div>
-      </div>
-
-      <div className={`card ${!config.enableAnnounce ? 'card-off' : ''}`} id="sec-announce">
-        <div className="card-head">
-          <h3>Ankündigungen</h3>
-        </div>
-        <Toggle
-          id="enableAnnounce"
-          label="Ankündigungen (!announce)"
-          checked={config.enableAnnounce}
-          onChange={(v) => setToggle('enableAnnounce', v)}
-        />
-        <div className={config.enableAnnounce ? '' : 'fields-off'}>
-          <ChannelSelect
-            label="Ankündigungs-Kanal"
-            fieldKey="announceChannelId"
-            value={config.announceChannelId}
-            onChange={setField}
-            channels={textChannels}
-            disabled={!config.enableAnnounce}
-          />
-          <label>Ankündigungs-Rollen (dürfen !announce nutzen)</label>
-          <div className={`checkbox-list ${!config.enableAnnounce ? 'fields-off' : ''}`}>
-            {roles.length === 0 ? (
-              <p className="muted" style={{ padding: '0.75rem' }}>Keine Rollen gefunden</p>
-            ) : (
-              roles.map((r) => (
-                <label key={r.id} className="checkbox-item">
-                  <input
-                    type="checkbox"
-                    checked={(config.announceRoleIds || []).includes(r.id)}
-                    disabled={!config.enableAnnounce}
-                    onChange={() => toggleAnnounceRole(r.id)}
-                  />
-                  <span>@{r.name}</span>
-                </label>
-              ))
-            )}
+      {activeSection === 'welcome' && (
+        <div className={`card ${!config.enableWelcome && !config.enableAutoRole ? 'card-off' : ''}`}>
+          <div className="card-head">
+            <h3>Willkommen & Auto-Role</h3>
           </div>
-        </div>
-      </div>
-
-      <div className={`card ${!config.enableMcStatus ? 'card-off' : ''}`} id="sec-mc">
-        <div className="card-head">
-          <h3>Minecraft Status</h3>
-        </div>
-        <Toggle
-          id="enableMcStatus"
-          label="Minecraft Status-Updates"
-          checked={config.enableMcStatus}
-          onChange={(v) => setToggle('enableMcStatus', v)}
-        />
-        <div className={config.enableMcStatus ? '' : 'fields-off'}>
-          <p className="muted" style={{ marginBottom: '1rem' }}>
-            Host/IP und Port. Leer = nicht anzeigen. Bot löscht nur Status-Nachrichten in diesem Kanal.
-          </p>
-
-          <ChannelSelect
-            label="Status-Kanal"
-            fieldKey="mcStatusChannelId"
-            value={config.mcStatusChannelId}
-            onChange={setField}
-            channels={textChannels}
-            disabled={!config.enableMcStatus}
-          />
-
-          <div className={!config.enableMcStatus ? 'field-disabled' : ''}>
-            <label htmlFor="mcStatusIntervalMinutes">Auto-Update Intervall</label>
-            <p className="muted" style={{ marginBottom: '0.35rem', fontSize: '0.85rem' }}>
-              0 = kein automatisches Senden, nur über den Aktualisieren-Knopf.
-            </p>
-            <select
-              id="mcStatusIntervalMinutes"
-              name="mcStatusIntervalMinutes"
-              value={intervalKnown ? String(intervalValue) : String(intervalValue || 5)}
-              disabled={!config.enableMcStatus}
-              onChange={(e) => setField('mcStatusIntervalMinutes', Number(e.target.value))}
-            >
-              {!intervalKnown && Number.isFinite(intervalValue) && (
-                <option value={intervalValue}>Alle {intervalValue} Minuten (aktuell)</option>
-              )}
-              {INTERVAL_OPTIONS.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
           <Toggle
-            id="mcStatusOnlyOnChange"
-            label="Nur senden wenn sich etwas ändert"
-            checked={config.mcStatusOnlyOnChange}
-            onChange={(v) => setToggle('mcStatusOnlyOnChange', v)}
+            id="enableWelcome"
+            label="Willkommensnachricht"
+            checked={config.enableWelcome}
+            onChange={(v) => setToggle('enableWelcome', v)}
           />
-          <p className="muted" style={{ marginBottom: '1rem', fontSize: '0.85rem' }}>
-            An = neue Nachricht nur bei Online/Offline oder Spielerwechsel. Aus = bei jedem Intervall neu senden.
-            Der Aktualisieren-Knopf funktioniert immer.
-          </p>
-
-          <div className="field-grid">
-            <TextInput label="Velocity / Proxy Host" fieldKey="mcHost" value={config.mcHost} onChange={setField} placeholder="play.example.com" disabled={!config.enableMcStatus} />
-            <TextInput label="Velocity / Proxy Port" fieldKey="mcPort" value={config.mcPort} onChange={setField} placeholder="25565" inputMode="numeric" disabled={!config.enableMcStatus} />
-            <TextInput label="Paper 1 Name" fieldKey="mcPaper1Name" value={config.mcPaper1Name} onChange={setField} disabled={!config.enableMcStatus} />
-            <TextInput label="Paper 1 Host" fieldKey="mcPaper1Host" value={config.mcPaper1Host} onChange={setField} disabled={!config.enableMcStatus} />
-            <TextInput label="Paper 1 Port" fieldKey="mcPaper1Port" value={config.mcPaper1Port} onChange={setField} inputMode="numeric" disabled={!config.enableMcStatus} />
-            <TextInput label="Paper 2 Name" fieldKey="mcPaper2Name" value={config.mcPaper2Name} onChange={setField} disabled={!config.enableMcStatus} />
-            <TextInput label="Paper 2 Host" fieldKey="mcPaper2Host" value={config.mcPaper2Host} onChange={setField} disabled={!config.enableMcStatus} />
-            <TextInput label="Paper 2 Port" fieldKey="mcPaper2Port" value={config.mcPaper2Port} onChange={setField} inputMode="numeric" disabled={!config.enableMcStatus} />
-            <TextInput label="Paper 3 Name" fieldKey="mcPaper3Name" value={config.mcPaper3Name} onChange={setField} disabled={!config.enableMcStatus} />
-            <TextInput label="Paper 3 Host" fieldKey="mcPaper3Host" value={config.mcPaper3Host} onChange={setField} disabled={!config.enableMcStatus} />
-            <TextInput label="Paper 3 Port" fieldKey="mcPaper3Port" value={config.mcPaper3Port} onChange={setField} inputMode="numeric" disabled={!config.enableMcStatus} />
-            <TextInput label="Paper 4 Name" fieldKey="mcPaper4Name" value={config.mcPaper4Name} onChange={setField} disabled={!config.enableMcStatus} />
-            <TextInput label="Paper 4 Host" fieldKey="mcPaper4Host" value={config.mcPaper4Host} onChange={setField} disabled={!config.enableMcStatus} />
-            <TextInput label="Paper 4 Port" fieldKey="mcPaper4Port" value={config.mcPaper4Port} onChange={setField} inputMode="numeric" disabled={!config.enableMcStatus} />
+          <div className={config.enableWelcome ? '' : 'fields-off'}>
+            <ChannelSelect
+              label="Willkommens-Kanal"
+              fieldKey="welcomeChannelId"
+              value={config.welcomeChannelId}
+              onChange={setField}
+              channels={textChannels}
+              disabled={!config.enableWelcome}
+            />
+          </div>
+          <Toggle
+            id="enableAutoRole"
+            label="Auto-Role beim Joinen"
+            checked={config.enableAutoRole}
+            onChange={(v) => setToggle('enableAutoRole', v)}
+          />
+          <div className={config.enableAutoRole ? '' : 'fields-off'}>
+            <RoleSelect
+              label="Auto-Role"
+              fieldKey="autoRoleId"
+              value={config.autoRoleId}
+              onChange={setField}
+              roles={roles}
+              disabled={!config.enableAutoRole}
+            />
           </div>
         </div>
-      </div>
+      )}
+
+      {activeSection === 'tickets' && (
+        <div className={`card ${!config.enableTickets && !config.enableSupportVoice ? 'card-off' : ''}`}>
+          <div className="card-head">
+            <h3>Tickets & Support</h3>
+          </div>
+          <Toggle
+            id="enableTickets"
+            label="Ticket-System"
+            checked={config.enableTickets}
+            onChange={(v) => setToggle('enableTickets', v)}
+          />
+          <div className={config.enableTickets ? '' : 'fields-off'}>
+            <ChannelSelect
+              label="Ticket-Log Kanal"
+              fieldKey="ticketLogChannelId"
+              value={config.ticketLogChannelId}
+              onChange={setField}
+              channels={textChannels}
+              disabled={!config.enableTickets}
+            />
+          </div>
+          <Toggle
+            id="enableSupportVoice"
+            label="Support-Sprachkanal Logging"
+            checked={config.enableSupportVoice}
+            onChange={(v) => setToggle('enableSupportVoice', v)}
+          />
+          <div className={config.enableSupportVoice ? '' : 'fields-off'}>
+            <ChannelSelect
+              label="Support-Sprachkanal"
+              fieldKey="supportVoiceChannelId"
+              value={config.supportVoiceChannelId}
+              onChange={setField}
+              channels={voiceChannels}
+              disabled={!config.enableSupportVoice}
+            />
+          </div>
+        </div>
+      )}
+
+      {activeSection === 'announce' && (
+        <div className={`card ${!config.enableAnnounce ? 'card-off' : ''}`}>
+          <div className="card-head">
+            <h3>Ankündigungen</h3>
+          </div>
+          <Toggle
+            id="enableAnnounce"
+            label="Ankündigungen (!announce)"
+            checked={config.enableAnnounce}
+            onChange={(v) => setToggle('enableAnnounce', v)}
+          />
+          <div className={config.enableAnnounce ? '' : 'fields-off'}>
+            <ChannelSelect
+              label="Ankündigungs-Kanal"
+              fieldKey="announceChannelId"
+              value={config.announceChannelId}
+              onChange={setField}
+              channels={textChannels}
+              disabled={!config.enableAnnounce}
+            />
+            <label>Ankündigungs-Rollen (dürfen !announce nutzen)</label>
+            <div className={`checkbox-list ${!config.enableAnnounce ? 'fields-off' : ''}`}>
+              {roles.length === 0 ? (
+                <p className="muted" style={{ padding: '0.75rem' }}>Keine Rollen gefunden</p>
+              ) : (
+                roles.map((r) => (
+                  <label key={r.id} className="checkbox-item">
+                    <input
+                      type="checkbox"
+                      checked={(config.announceRoleIds || []).includes(r.id)}
+                      disabled={!config.enableAnnounce}
+                      onChange={() => toggleAnnounceRole(r.id)}
+                    />
+                    <span>@{r.name}</span>
+                  </label>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {activeSection === 'mc' && (
+        <div className={`card ${!config.enableMcStatus ? 'card-off' : ''}`}>
+          <div className="card-head">
+            <h3>Minecraft Status</h3>
+          </div>
+          <Toggle
+            id="enableMcStatus"
+            label="Minecraft Status-Updates"
+            checked={config.enableMcStatus}
+            onChange={(v) => setToggle('enableMcStatus', v)}
+          />
+          <div className={config.enableMcStatus ? '' : 'fields-off'}>
+            <p className="muted" style={{ marginBottom: '1rem' }}>
+              Host/IP und Port. Leer = nicht anzeigen. Bot löscht nur Status-Nachrichten in diesem Kanal.
+            </p>
+
+            <ChannelSelect
+              label="Status-Kanal"
+              fieldKey="mcStatusChannelId"
+              value={config.mcStatusChannelId}
+              onChange={setField}
+              channels={textChannels}
+              disabled={!config.enableMcStatus}
+            />
+
+            <div className={!config.enableMcStatus ? 'field-disabled' : ''}>
+              <label htmlFor="mcStatusIntervalMinutes">Auto-Update Intervall</label>
+              <p className="muted" style={{ marginBottom: '0.35rem', fontSize: '0.85rem' }}>
+                0 = kein automatisches Senden, nur über den Aktualisieren-Knopf.
+              </p>
+              <select
+                id="mcStatusIntervalMinutes"
+                name="mcStatusIntervalMinutes"
+                value={intervalKnown ? String(intervalValue) : String(intervalValue || 5)}
+                disabled={!config.enableMcStatus}
+                onChange={(e) => setField('mcStatusIntervalMinutes', Number(e.target.value))}
+              >
+                {!intervalKnown && Number.isFinite(intervalValue) && (
+                  <option value={intervalValue}>Alle {intervalValue} Minuten (aktuell)</option>
+                )}
+                {INTERVAL_OPTIONS.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <Toggle
+              id="mcStatusOnlyOnChange"
+              label="Nur senden wenn sich etwas ändert"
+              checked={config.mcStatusOnlyOnChange}
+              onChange={(v) => setToggle('mcStatusOnlyOnChange', v)}
+            />
+            <p className="muted" style={{ marginBottom: '1rem', fontSize: '0.85rem' }}>
+              An = neue Nachricht nur bei Online/Offline oder Spielerwechsel. Aus = bei jedem Intervall neu senden.
+              Der Aktualisieren-Knopf funktioniert immer.
+            </p>
+
+            <div className="field-grid">
+              <TextInput label="Velocity / Proxy Host" fieldKey="mcHost" value={config.mcHost} onChange={setField} placeholder="play.example.com" disabled={!config.enableMcStatus} />
+              <TextInput label="Velocity / Proxy Port" fieldKey="mcPort" value={config.mcPort} onChange={setField} placeholder="25565" inputMode="numeric" disabled={!config.enableMcStatus} />
+              <TextInput label="Paper 1 Name" fieldKey="mcPaper1Name" value={config.mcPaper1Name} onChange={setField} disabled={!config.enableMcStatus} />
+              <TextInput label="Paper 1 Host" fieldKey="mcPaper1Host" value={config.mcPaper1Host} onChange={setField} disabled={!config.enableMcStatus} />
+              <TextInput label="Paper 1 Port" fieldKey="mcPaper1Port" value={config.mcPaper1Port} onChange={setField} inputMode="numeric" disabled={!config.enableMcStatus} />
+              <TextInput label="Paper 2 Name" fieldKey="mcPaper2Name" value={config.mcPaper2Name} onChange={setField} disabled={!config.enableMcStatus} />
+              <TextInput label="Paper 2 Host" fieldKey="mcPaper2Host" value={config.mcPaper2Host} onChange={setField} disabled={!config.enableMcStatus} />
+              <TextInput label="Paper 2 Port" fieldKey="mcPaper2Port" value={config.mcPaper2Port} onChange={setField} inputMode="numeric" disabled={!config.enableMcStatus} />
+              <TextInput label="Paper 3 Name" fieldKey="mcPaper3Name" value={config.mcPaper3Name} onChange={setField} disabled={!config.enableMcStatus} />
+              <TextInput label="Paper 3 Host" fieldKey="mcPaper3Host" value={config.mcPaper3Host} onChange={setField} disabled={!config.enableMcStatus} />
+              <TextInput label="Paper 3 Port" fieldKey="mcPaper3Port" value={config.mcPaper3Port} onChange={setField} inputMode="numeric" disabled={!config.enableMcStatus} />
+              <TextInput label="Paper 4 Name" fieldKey="mcPaper4Name" value={config.mcPaper4Name} onChange={setField} disabled={!config.enableMcStatus} />
+              <TextInput label="Paper 4 Host" fieldKey="mcPaper4Host" value={config.mcPaper4Host} onChange={setField} disabled={!config.enableMcStatus} />
+              <TextInput label="Paper 4 Port" fieldKey="mcPaper4Port" value={config.mcPaper4Port} onChange={setField} inputMode="numeric" disabled={!config.enableMcStatus} />
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="sticky-save">
         <button type="button" className="btn" onClick={save} disabled={saving}>
