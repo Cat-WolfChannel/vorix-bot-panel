@@ -3,7 +3,7 @@ import { authOptions, isOwner } from '@/lib/auth';
 import {
   getBotGuilds,
   getUserGuilds,
-  hasAdministrator,
+  canManageGuild,
   buildBotInviteUrl,
 } from '@/lib/discord';
 
@@ -25,15 +25,22 @@ export async function GET() {
       );
     }
 
-    const [userGuilds, botGuilds] = await Promise.all([
-      getUserGuilds(accessToken),
-      getBotGuilds().catch(() => []),
-    ]);
+    let botGuilds = [];
+    let botError = null;
+    try {
+      botGuilds = await getBotGuilds();
+    } catch (err) {
+      botError = err.message || 'Bot-Server konnten nicht geladen werden';
+      botGuilds = [];
+    }
 
+    const userGuilds = await getUserGuilds(accessToken);
     const botIds = new Set((botGuilds || []).map((g) => g.id));
 
-    const adminGuilds = (userGuilds || [])
-      .filter((g) => g.owner === true || hasAdministrator(g.permissions))
+    // Alle Server des Users, die er verwalten kann (Owner / Admin / Manage Guild)
+    const manageable = (userGuilds || []).filter((g) => canManageGuild(g));
+
+    const list = manageable
       .map((g) => {
         const botPresent = botIds.has(g.id);
         return {
@@ -48,11 +55,16 @@ export async function GET() {
         };
       })
       .sort((a, b) => {
+        // Zuerst Server mit Bot, dann ohne
         if (a.botPresent !== b.botPresent) return a.botPresent ? -1 : 1;
         return (a.name || '').localeCompare(b.name || '', 'de');
       });
 
-    return Response.json(adminGuilds);
+    return Response.json({
+      guilds: list,
+      botGuildCount: botIds.size,
+      botError,
+    });
   } catch (err) {
     return Response.json({ error: err.message }, { status: 500 });
   }
