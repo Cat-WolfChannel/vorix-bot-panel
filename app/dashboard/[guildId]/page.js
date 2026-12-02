@@ -1,7 +1,7 @@
 'use client';
 
 import { useSession, signIn, signOut } from 'next-auth/react';
-import { useEffect, useState, useCallback, memo } from 'react';
+import { useEffect, useState, useCallback, memo, useRef } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 
@@ -49,6 +49,19 @@ const INTERVAL_OPTIONS = [
   { value: 15, label: 'Alle 15 Minuten' },
   { value: 30, label: 'Alle 30 Minuten' },
   { value: 60, label: 'Jede Stunde' },
+];
+
+const NAV_SECTIONS = [
+  {
+    title: 'Navigation',
+    items: [
+      { id: 'sec-allgemein', label: 'Allgemein' },
+      { id: 'sec-welcome', label: 'Willkommen & Auto-Role' },
+      { id: 'sec-tickets', label: 'Tickets & Support' },
+      { id: 'sec-announce', label: 'Ankündigungen' },
+      { id: 'sec-mc', label: 'Minecraft Status' },
+    ],
+  },
 ];
 
 const TextInput = memo(function TextInput({ label, value, onChange, placeholder, inputMode, fieldKey, hint, disabled }) {
@@ -134,6 +147,9 @@ export default function GuildSettings() {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
+  const [navOpen, setNavOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const profileRef = useRef(null);
 
   useEffect(() => {
     if (status !== 'authenticated' || !guildId) return;
@@ -176,6 +192,16 @@ export default function GuildSettings() {
       .finally(() => setLoading(false));
   }, [status, guildId]);
 
+  useEffect(() => {
+    function onDocClick(e) {
+      if (profileRef.current && !profileRef.current.contains(e.target)) {
+        setProfileOpen(false);
+      }
+    }
+    document.addEventListener('click', onDocClick);
+    return () => document.removeEventListener('click', onDocClick);
+  }, []);
+
   const setField = useCallback((key, value) => {
     setConfig((prev) => {
       const next = { ...prev, [key]: value };
@@ -202,6 +228,12 @@ export default function GuildSettings() {
       return { ...prev, announceRoleIds: next };
     });
   }, []);
+
+  function scrollToSection(id) {
+    setNavOpen(false);
+    const el = document.getElementById(id);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
 
   async function save() {
     if (typeof document !== 'undefined' && document.activeElement instanceof HTMLElement) {
@@ -252,12 +284,35 @@ export default function GuildSettings() {
 
   return (
     <div className="container">
-      <div className="header profile-header">
-        <div className="profile-left">
-          <Link href="/dashboard" className="muted back-link">
-            ← Zurück
-          </Link>
-          <div className="profile-row">
+      <header className="topbar">
+        <button
+          type="button"
+          className="icon-btn"
+          aria-label="Menü öffnen"
+          onClick={() => {
+            setNavOpen(true);
+            setProfileOpen(false);
+          }}
+        >
+          <span className="hamburger">
+            <span />
+            <span />
+            <span />
+          </span>
+        </button>
+
+        <div className="topbar-title">
+          <div className="logo-title">Server einstellen</div>
+          <p className="muted topbar-sub">{guildName || guildId}</p>
+        </div>
+
+        <div className="profile-menu" ref={profileRef}>
+          <button
+            type="button"
+            className="avatar-btn"
+            aria-label="Profilmenü"
+            onClick={() => setProfileOpen((v) => !v)}
+          >
             {user?.image ? (
               <img src={user.image} alt="" className="profile-avatar" />
             ) : (
@@ -265,23 +320,72 @@ export default function GuildSettings() {
                 {(user?.name || '?').charAt(0)}
               </div>
             )}
-            <div>
-              <div className="logo-title">Server einstellen</div>
-              <p className="muted" style={{ marginTop: '0.15rem' }}>
-                {user?.name || 'Discord'} · {guildName || guildId}
-              </p>
+          </button>
+          {profileOpen && (
+            <div className="profile-dropdown">
+              <div className="profile-dropdown-name">{user?.name || 'Discord'}</div>
+              <button type="button" className="profile-dropdown-item danger" onClick={() => signOut()}>
+                Abmelden
+              </button>
             </div>
-          </div>
+          )}
         </div>
-        <button type="button" className="btn btn-secondary btn-sm" onClick={() => signOut()}>
-          Abmelden
-        </button>
-      </div>
+      </header>
+
+      {navOpen && (
+        <>
+          <div className="nav-backdrop" onClick={() => setNavOpen(false)} />
+          <aside className="nav-drawer">
+            <div className="nav-drawer-head">
+              <span className="logo-title">Funktionen</span>
+              <button type="button" className="icon-btn" aria-label="Schließen" onClick={() => setNavOpen(false)}>
+                ✕
+              </button>
+            </div>
+            <nav className="nav-sections">
+              <div className="nav-section">
+                <div className="nav-section-title">Server</div>
+                <Link href="/dashboard" className="nav-item" onClick={() => setNavOpen(false)}>
+                  ← Zurück zu Servern
+                </Link>
+              </div>
+              {NAV_SECTIONS.map((sec) => (
+                <div key={sec.title} className="nav-section">
+                  <div className="nav-section-title">{sec.title}</div>
+                  {sec.items.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      className="nav-item"
+                      onClick={() => scrollToSection(item.id)}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+              ))}
+              <div className="nav-section">
+                <div className="nav-section-title">Konto</div>
+                <button
+                  type="button"
+                  className="nav-item"
+                  onClick={() => {
+                    setNavOpen(false);
+                    signOut();
+                  }}
+                >
+                  Abmelden
+                </button>
+              </div>
+            </nav>
+          </aside>
+        </>
+      )}
 
       {message && <div className="alert alert-success">{message}</div>}
       {error && <div className="alert alert-error">{error}</div>}
 
-      <div className="card">
+      <div className="card" id="sec-allgemein">
         <div className="card-head">
           <h3>Allgemein</h3>
         </div>
@@ -315,7 +419,7 @@ export default function GuildSettings() {
         />
       </div>
 
-      <div className={`card ${!config.enableWelcome && !config.enableAutoRole ? 'card-off' : ''}`}>
+      <div className={`card ${!config.enableWelcome && !config.enableAutoRole ? 'card-off' : ''}`} id="sec-welcome">
         <div className="card-head">
           <h3>Willkommen & Auto-Role</h3>
         </div>
@@ -353,7 +457,7 @@ export default function GuildSettings() {
         </div>
       </div>
 
-      <div className={`card ${!config.enableTickets && !config.enableSupportVoice ? 'card-off' : ''}`}>
+      <div className={`card ${!config.enableTickets && !config.enableSupportVoice ? 'card-off' : ''}`} id="sec-tickets">
         <div className="card-head">
           <h3>Tickets & Support</h3>
         </div>
@@ -391,7 +495,7 @@ export default function GuildSettings() {
         </div>
       </div>
 
-      <div className={`card ${!config.enableAnnounce ? 'card-off' : ''}`}>
+      <div className={`card ${!config.enableAnnounce ? 'card-off' : ''}`} id="sec-announce">
         <div className="card-head">
           <h3>Ankündigungen</h3>
         </div>
@@ -431,7 +535,7 @@ export default function GuildSettings() {
         </div>
       </div>
 
-      <div className={`card ${!config.enableMcStatus ? 'card-off' : ''}`}>
+      <div className={`card ${!config.enableMcStatus ? 'card-off' : ''}`} id="sec-mc">
         <div className="card-head">
           <h3>Minecraft Status</h3>
         </div>
