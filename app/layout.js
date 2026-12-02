@@ -1,5 +1,6 @@
 import './globals.css';
 import './servers.css';
+import './home.css';
 import { Providers } from './providers';
 
 export const metadata = {
