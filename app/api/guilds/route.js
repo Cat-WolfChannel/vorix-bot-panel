@@ -36,29 +36,43 @@ export async function GET() {
 
     const userGuilds = await getUserGuilds(accessToken);
     const botIds = new Set((botGuilds || []).map((g) => g.id));
+    const byId = new Map();
 
-    // Alle Server des Users, die er verwalten kann (Owner / Admin / Manage Guild)
-    const manageable = (userGuilds || []).filter((g) => canManageGuild(g));
-
-    const list = manageable
-      .map((g) => {
-        const botPresent = botIds.has(g.id);
-        return {
-          id: g.id,
-          name: g.name,
-          icon: g.icon
-            ? `https://cdn.discordapp.com/icons/${g.id}/${g.icon}.png?size=128`
-            : null,
-          botPresent,
-          owner: !!g.owner,
-          inviteUrl: botPresent ? null : buildBotInviteUrl(g.id),
-        };
-      })
-      .sort((a, b) => {
-        // Zuerst Server mit Bot, dann ohne
-        if (a.botPresent !== b.botPresent) return a.botPresent ? -1 : 1;
-        return (a.name || '').localeCompare(b.name || '', 'de');
+    // 1) Owners: alle Server, auf denen der Bot ist
+    for (const g of botGuilds || []) {
+      byId.set(g.id, {
+        id: g.id,
+        name: g.name,
+        icon: g.icon
+          ? `https://cdn.discordapp.com/icons/${g.id}/${g.icon}.png?size=128`
+          : null,
+        botPresent: true,
+        owner: false,
+        inviteUrl: null,
       });
+    }
+
+    // 2) Alle Server des Users, die er verwalten kann (einladen möglich)
+    for (const g of userGuilds || []) {
+      if (!canManageGuild(g)) continue;
+      const botPresent = botIds.has(g.id);
+      const existing = byId.get(g.id);
+      byId.set(g.id, {
+        id: g.id,
+        name: g.name || existing?.name || 'Server',
+        icon: g.icon
+          ? `https://cdn.discordapp.com/icons/${g.id}/${g.icon}.png?size=128`
+          : existing?.icon || null,
+        botPresent,
+        owner: !!g.owner,
+        inviteUrl: botPresent ? null : buildBotInviteUrl(g.id),
+      });
+    }
+
+    const list = Array.from(byId.values()).sort((a, b) => {
+      if (a.botPresent !== b.botPresent) return a.botPresent ? -1 : 1;
+      return (a.name || '').localeCompare(b.name || '', 'de');
+    });
 
     return Response.json({
       guilds: list,
