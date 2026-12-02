@@ -7,6 +7,7 @@ import Link from 'next/link';
 export default function Dashboard() {
   const { data: session, status } = useSession();
   const [guilds, setGuilds] = useState([]);
+  const [botError, setBotError] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const [navOpen, setNavOpen] = useState(false);
@@ -21,7 +22,10 @@ export default function Dashboard() {
       .then(async (res) => {
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Fehler');
-        setGuilds(data);
+        // API: { guilds, botError } oder altes Array
+        const list = Array.isArray(data) ? data : Array.isArray(data?.guilds) ? data.guilds : [];
+        setGuilds(list);
+        if (!Array.isArray(data) && data?.botError) setBotError(String(data.botError));
       })
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
@@ -151,13 +155,18 @@ export default function Dashboard() {
       )}
 
       <div className="servers-hero">
-        <h2 className="servers-heading">Deine Server</h2>
+        <h2 className="servers-heading">Meine Server</h2>
         <p className="muted servers-sub">
-          Nur Server, auf denen du <strong>Administrator</strong> bist
+          Server mit Bot und Server, auf denen du ihn noch einladen kannst
         </p>
       </div>
 
       {error && <div className="alert alert-error">{error}</div>}
+      {botError && (
+        <div className="alert alert-error">
+          Bot-Liste: {botError}. Prüfe DISCORD_BOT_TOKEN in Vercel.
+        </div>
+      )}
 
       {loading ? (
         <p className="muted">Server werden geladen...</p>
@@ -169,11 +178,17 @@ export default function Dashboard() {
         </div>
       ) : (
         <>
-          {withBot.length > 0 && (
-            <div className="server-group">
-              <div className="server-group-label">
-                <span className="dot dot-online" /> Bot ist online
+          <div className="server-group">
+            <div className="server-group-label">
+              <span className="dot dot-online" /> Bot ist drauf ({withBot.length})
+            </div>
+            {withBot.length === 0 ? (
+              <div className="card">
+                <p className="muted" style={{ margin: 0 }}>
+                  Der Bot ist auf keinem deiner Server. Lade ihn unten bei einem Server ein.
+                </p>
               </div>
+            ) : (
               <div className="guild-grid">
                 {withBot.map((g) => (
                   <Link key={g.id} href={`/dashboard/${g.id}`} className="guild-card guild-card-online">
@@ -187,20 +202,26 @@ export default function Dashboard() {
                     )}
                     <div className="guild-meta">
                       <span className="guild-name">{g.name}</span>
-                      <span className="guild-badge badge-online">Bereit</span>
+                      <span className="guild-badge badge-online">Bot online</span>
                     </div>
                     <span className="guild-arrow">→</span>
                   </Link>
                 ))}
               </div>
-            </div>
-          )}
+            )}
+          </div>
 
-          {withoutBot.length > 0 && (
-            <div className="server-group">
-              <div className="server-group-label">
-                <span className="dot dot-offline" /> Bot fehlt – einladen
+          <div className="server-group">
+            <div className="server-group-label">
+              <span className="dot dot-offline" /> Ohne Bot ({withoutBot.length})
+            </div>
+            {withoutBot.length === 0 ? (
+              <div className="card">
+                <p className="muted" style={{ margin: 0 }}>
+                  Auf allen deinen Admin-Servern ist der Bot bereits.
+                </p>
               </div>
+            ) : (
               <div className="guild-grid">
                 {withoutBot.map((g) => (
                   <div key={g.id} className="guild-card guild-card-offline">
@@ -213,7 +234,7 @@ export default function Dashboard() {
                     )}
                     <div className="guild-meta">
                       <span className="guild-name">{g.name}</span>
-                      <span className="guild-badge badge-invite">Du musst ihn einladen</span>
+                      <span className="guild-badge badge-invite">Bot fehlt</span>
                     </div>
                     {g.inviteUrl ? (
                       <a
@@ -230,8 +251,8 @@ export default function Dashboard() {
                   </div>
                 ))}
               </div>
-            </div>
-          )}
+            )}
+          </div>
         </>
       )}
     </div>
