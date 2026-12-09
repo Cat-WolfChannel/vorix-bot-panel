@@ -19,10 +19,14 @@ const emptyConfig = {
   enableAnnounce: true,
   enableMcStatus: true,
   enableSupportVoice: true,
+  enableModeration: true,
+  enableAutomod: true,
+  enableAntiRaid: true,
   teamRoleId: '',
   announceChannelId: '',
   announceRoleIds: [],
   ticketLogChannelId: '',
+  modLogChannelId: '',
   supportVoiceChannelId: '',
   welcomeChannelId: '',
   autoRoleId: '',
@@ -60,6 +64,7 @@ const SECTIONS = [
   { id: 'allgemein', label: 'Allgemein' },
   { id: 'welcome', label: 'Willkommen & Auto-Role' },
   { id: 'tickets', label: 'Tickets & Support' },
+  { id: 'moderation', label: 'Moderation' },
   { id: 'announce', label: 'Ankündigungen' },
   { id: 'mc', label: 'Minecraft Status' },
 ];
@@ -172,6 +177,10 @@ export default function GuildSettings() {
           enableAnnounce: cfg.enableAnnounce !== false,
           enableMcStatus: cfg.enableMcStatus !== false,
           enableSupportVoice: cfg.enableSupportVoice !== false,
+          enableModeration: cfg.enableModeration !== false,
+          enableAutomod: cfg.enableAutomod !== false,
+          enableAntiRaid: cfg.enableAntiRaid !== false,
+          modLogChannelId: cfg.modLogChannelId || '',
           mcStatusIntervalMinutes: interval,
           mcStatusOnlyOnChange: cfg.mcStatusOnlyOnChange !== false,
         });
@@ -350,6 +359,49 @@ export default function GuildSettings() {
           <div className={config.enableSupportVoice ? '' : 'fields-off'}>
             <ChannelSelect label="Support-Sprachkanal" fieldKey="supportVoiceChannelId" value={config.supportVoiceChannelId} onChange={setField} channels={voiceChannels} disabled={!config.enableSupportVoice} />
           </div>
+        </div>
+      )}
+
+      {activeSection === 'moderation' && (
+        <div className={`card ${!config.enableModeration ? 'card-off' : ''}`}>
+          <div className="card-head"><h3>Moderation</h3></div>
+          <p className="muted" style={{ marginBottom: '1rem' }}>
+            Kick, Ban, Timeout, Warn, Clear, Umfragen und Giveaways. Automod und Anti-Raid laufen im Hintergrund.
+          </p>
+          <Toggle
+            id="enableModeration"
+            label="Moderation-Befehle"
+            checked={config.enableModeration}
+            onChange={(v) => setToggle('enableModeration', v)}
+          />
+          <div className={config.enableModeration ? '' : 'fields-off'}>
+            <ChannelSelect
+              label="Mod-Log Kanal"
+              fieldKey="modLogChannelId"
+              value={config.modLogChannelId}
+              onChange={setField}
+              channels={textChannels}
+              disabled={!config.enableModeration}
+            />
+            <p className="muted" style={{ marginTop: '-0.5rem', marginBottom: '1rem', fontSize: '0.85rem' }}>
+              Leer = Ticket-Log wird genutzt (falls gesetzt).
+            </p>
+          </div>
+          <Toggle
+            id="enableAutomod"
+            label="Automod (Spam & Invite-Links)"
+            checked={config.enableAutomod}
+            onChange={(v) => setToggle('enableAutomod', v)}
+          />
+          <Toggle
+            id="enableAntiRaid"
+            label="Anti-Raid (Massenjoin-Schutz)"
+            checked={config.enableAntiRaid}
+            onChange={(v) => setToggle('enableAntiRaid', v)}
+          />
+          <p className="muted" style={{ marginTop: '0.75rem', fontSize: '0.85rem' }}>
+            Befehle: !kick !ban !unban !timeout !untimeout !warn !warnings !clear !poll !giveaway
+          </p>
         </div>
       )}
 
