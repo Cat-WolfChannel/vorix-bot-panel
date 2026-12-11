@@ -23,6 +23,7 @@ const emptyConfig = {
   enableAutomod: true,
   enableAntiRaid: true,
   enableMusic: true,
+  musicVoiceChannelId: '',
   teamRoleId: '',
   announceChannelId: '',
   announceRoleIds: [],
@@ -69,7 +70,6 @@ const MAIN_SECTIONS = [
   { id: 'mc', label: 'Minecraft Status' },
 ];
 
-// Nur im Hamburger-Menü (nicht als Tabs)
 const MENU_ONLY_SECTIONS = [
   { id: 'moderation', label: 'Moderation & Automod' },
   { id: 'music', label: 'Musik' },
@@ -189,6 +189,7 @@ export default function GuildSettings() {
           enableAutomod: cfg.enableAutomod !== false,
           enableAntiRaid: cfg.enableAntiRaid !== false,
           enableMusic: cfg.enableMusic !== false,
+          musicVoiceChannelId: cfg.musicVoiceChannelId || '',
           modLogChannelId: cfg.modLogChannelId || '',
           mcStatusIntervalMinutes: interval,
           mcStatusOnlyOnChange: cfg.mcStatusOnlyOnChange !== false,
@@ -383,40 +384,14 @@ export default function GuildSettings() {
           <p className="muted" style={{ marginBottom: '1rem' }}>
             Nur über das Menü (☰). Kick, Ban, Timeout, Warn, Clear, Umfragen, Giveaways – plus Automod und Anti-Raid.
           </p>
-          <Toggle
-            id="enableModeration"
-            label="Moderation-Befehle"
-            checked={config.enableModeration}
-            onChange={(v) => setToggle('enableModeration', v)}
-          />
+          <Toggle id="enableModeration" label="Moderation-Befehle" checked={config.enableModeration} onChange={(v) => setToggle('enableModeration', v)} />
           <div className={config.enableModeration ? '' : 'fields-off'}>
-            <ChannelSelect
-              label="Mod-Log Kanal"
-              fieldKey="modLogChannelId"
-              value={config.modLogChannelId}
-              onChange={setField}
-              channels={textChannels}
-              disabled={!config.enableModeration}
-            />
-            <p className="muted" style={{ marginTop: '-0.5rem', marginBottom: '1rem', fontSize: '0.85rem' }}>
-              Leer = Ticket-Log wird genutzt (falls gesetzt).
-            </p>
+            <ChannelSelect label="Mod-Log Kanal" fieldKey="modLogChannelId" value={config.modLogChannelId} onChange={setField} channels={textChannels} disabled={!config.enableModeration} />
+            <p className="muted" style={{ marginTop: '-0.5rem', marginBottom: '1rem', fontSize: '0.85rem' }}>Leer = Ticket-Log wird genutzt (falls gesetzt).</p>
           </div>
-          <Toggle
-            id="enableAutomod"
-            label="Automod (Spam & Invite-Links)"
-            checked={config.enableAutomod}
-            onChange={(v) => setToggle('enableAutomod', v)}
-          />
-          <Toggle
-            id="enableAntiRaid"
-            label="Anti-Raid (Massenjoin-Schutz)"
-            checked={config.enableAntiRaid}
-            onChange={(v) => setToggle('enableAntiRaid', v)}
-          />
-          <p className="muted" style={{ marginTop: '0.75rem', fontSize: '0.85rem' }}>
-            Befehle: !kick !ban !unban !timeout !untimeout !warn !warnings !clear !poll !giveaway
-          </p>
+          <Toggle id="enableAutomod" label="Automod (Spam & Invite-Links)" checked={config.enableAutomod} onChange={(v) => setToggle('enableAutomod', v)} />
+          <Toggle id="enableAntiRaid" label="Anti-Raid (Massenjoin-Schutz)" checked={config.enableAntiRaid} onChange={(v) => setToggle('enableAntiRaid', v)} />
+          <p className="muted" style={{ marginTop: '0.75rem', fontSize: '0.85rem' }}>Befehle: !kick !ban !unban !timeout !untimeout !warn !warnings !clear !poll !giveaway</p>
         </div>
       )}
 
@@ -479,24 +454,29 @@ export default function GuildSettings() {
       )}
 
       {activeSection === 'music' && (
-        <div className="card">
+        <div className={`card ${!config.enableMusic ? 'card-off' : ''}`}>
           <div className="card-head"><h3>Musik</h3></div>
           <p className="muted" style={{ marginBottom: '1rem' }}>
-            Musik läuft über Lavalink. Host, Port und Passwort setzt du in den Environment-Variablen
-            des Bots (z.&nbsp;B. bei bot-hosting), nicht hier im Panel.
+            Lavalink-Zugang (Host/Port/Passwort) liegt in den Bot-Environment-Variablen.
+            Hier legst du fest, ob Musik an ist und in welchem Sprachkanal der Bot dauerhaft spielen soll.
           </p>
-          <Toggle
-            id="enableMusic"
-            label="Musik-Befehle (sobald im Bot aktiv)"
-            checked={config.enableMusic !== false}
-            onChange={(v) => setToggle('enableMusic', v)}
-          />
-          <p className="muted" style={{ marginTop: '0.75rem', fontSize: '0.85rem' }}>
-            Benötigte Env: LAVALINK_HOST, LAVALINK_PORT, LAVALINK_PASSWORD
-            {', optional '}LAVALINK_SECURE=false
-          </p>
-          <p className="muted" style={{ marginTop: '0.5rem', fontSize: '0.85rem' }}>
-            Geplant: !play, !skip, !stop, !queue – sobald Lavalink verbunden ist.
+          <Toggle id="enableMusic" label="Musik aktiv" checked={config.enableMusic !== false} onChange={(v) => setToggle('enableMusic', v)} />
+          <div className={config.enableMusic ? '' : 'fields-off'}>
+            <ChannelSelect
+              label="24/7 Musik-Sprachkanal"
+              fieldKey="musicVoiceChannelId"
+              value={config.musicVoiceChannelId}
+              onChange={setField}
+              channels={voiceChannels}
+              disabled={!config.enableMusic}
+            />
+            <p className="muted" style={{ marginTop: '-0.35rem', marginBottom: '1rem', fontSize: '0.85rem' }}>
+              Wenn gesetzt, verbindet sich der Bot in diesen Sprachkanal und kann dort durchgehend Musik abspielen
+              (sobald Lavalink + Music-Befehle im Bot laufen). Leer = kein fester Kanal.
+            </p>
+          </div>
+          <p className="muted" style={{ fontSize: '0.85rem' }}>
+            Env: LAVALINK_HOST, LAVALINK_PORT, LAVALINK_PASSWORD (optional LAVALINK_SECURE=false)
           </p>
         </div>
       )}
