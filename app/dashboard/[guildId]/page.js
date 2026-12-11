@@ -22,6 +22,7 @@ const emptyConfig = {
   enableModeration: true,
   enableAutomod: true,
   enableAntiRaid: true,
+  enableMusic: true,
   teamRoleId: '',
   announceChannelId: '',
   announceRoleIds: [],
@@ -60,14 +61,21 @@ const INTERVAL_OPTIONS = [
   { value: 60, label: 'Jede Stunde' },
 ];
 
-const SECTIONS = [
+const MAIN_SECTIONS = [
   { id: 'allgemein', label: 'Allgemein' },
   { id: 'welcome', label: 'Willkommen & Auto-Role' },
   { id: 'tickets', label: 'Tickets & Support' },
-  { id: 'moderation', label: 'Moderation' },
   { id: 'announce', label: 'Ankündigungen' },
   { id: 'mc', label: 'Minecraft Status' },
 ];
+
+// Nur im Hamburger-Menü (nicht als Tabs)
+const MENU_ONLY_SECTIONS = [
+  { id: 'moderation', label: 'Moderation & Automod' },
+  { id: 'music', label: 'Musik' },
+];
+
+const SECTIONS = [...MAIN_SECTIONS, ...MENU_ONLY_SECTIONS];
 
 const TextInput = memo(function TextInput({ label, value, onChange, placeholder, inputMode, fieldKey, hint, disabled }) {
   return (
@@ -180,6 +188,7 @@ export default function GuildSettings() {
           enableModeration: cfg.enableModeration !== false,
           enableAutomod: cfg.enableAutomod !== false,
           enableAntiRaid: cfg.enableAntiRaid !== false,
+          enableMusic: cfg.enableMusic !== false,
           modLogChannelId: cfg.modLogChannelId || '',
           mcStatusIntervalMinutes: interval,
           mcStatusOnlyOnChange: cfg.mcStatusOnlyOnChange !== false,
@@ -302,7 +311,13 @@ export default function GuildSettings() {
               </div>
               <div className="nav-section">
                 <div className="nav-section-title">Einstellungen</div>
-                {SECTIONS.map((item) => (
+                {MAIN_SECTIONS.map((item) => (
+                  <button key={item.id} type="button" className={`nav-item${activeSection === item.id ? ' active' : ''}`} onClick={() => openSection(item.id)}>{item.label}</button>
+                ))}
+              </div>
+              <div className="nav-section">
+                <div className="nav-section-title">Erweitert</div>
+                {MENU_ONLY_SECTIONS.map((item) => (
                   <button key={item.id} type="button" className={`nav-item${activeSection === item.id ? ' active' : ''}`} onClick={() => openSection(item.id)}>{item.label}</button>
                 ))}
               </div>
@@ -364,9 +379,9 @@ export default function GuildSettings() {
 
       {activeSection === 'moderation' && (
         <div className={`card ${!config.enableModeration ? 'card-off' : ''}`}>
-          <div className="card-head"><h3>Moderation</h3></div>
+          <div className="card-head"><h3>Moderation, Automod & Anti-Raid</h3></div>
           <p className="muted" style={{ marginBottom: '1rem' }}>
-            Kick, Ban, Timeout, Warn, Clear, Umfragen und Giveaways. Automod und Anti-Raid laufen im Hintergrund.
+            Nur über das Menü (☰). Kick, Ban, Timeout, Warn, Clear, Umfragen, Giveaways – plus Automod und Anti-Raid.
           </p>
           <Toggle
             id="enableModeration"
@@ -460,6 +475,29 @@ export default function GuildSettings() {
               <TextInput label="Paper 4 Port" fieldKey="mcPaper4Port" value={config.mcPaper4Port} onChange={setField} inputMode="numeric" disabled={!config.enableMcStatus} />
             </div>
           </div>
+        </div>
+      )}
+
+      {activeSection === 'music' && (
+        <div className="card">
+          <div className="card-head"><h3>Musik</h3></div>
+          <p className="muted" style={{ marginBottom: '1rem' }}>
+            Musik läuft über Lavalink. Host, Port und Passwort setzt du in den Environment-Variablen
+            des Bots (z.&nbsp;B. bei bot-hosting), nicht hier im Panel.
+          </p>
+          <Toggle
+            id="enableMusic"
+            label="Musik-Befehle (sobald im Bot aktiv)"
+            checked={config.enableMusic !== false}
+            onChange={(v) => setToggle('enableMusic', v)}
+          />
+          <p className="muted" style={{ marginTop: '0.75rem', fontSize: '0.85rem' }}>
+            Benötigte Env: LAVALINK_HOST, LAVALINK_PORT, LAVALINK_PASSWORD
+            {', optional '}LAVALINK_SECURE=false
+          </p>
+          <p className="muted" style={{ marginTop: '0.5rem', fontSize: '0.85rem' }}>
+            Geplant: !play, !skip, !stop, !queue – sobald Lavalink verbunden ist.
+          </p>
         </div>
       )}
 
