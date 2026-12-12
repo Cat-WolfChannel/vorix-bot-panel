@@ -25,6 +25,7 @@ const empty = {
   modLogChannelId: '',
   supportVoiceChannelId: '',
   musicVoiceChannelId: '',
+  musicPlaylist: [],
   welcomeChannelId: '',
   autoRoleId: '',
   mcStatusChannelId: '',
@@ -102,6 +103,11 @@ export async function POST(req, { params }) {
         modLogChannelId: body.modLogChannelId || '',
         supportVoiceChannelId: body.supportVoiceChannelId || '',
         musicVoiceChannelId: body.musicVoiceChannelId || '',
+        musicPlaylist: Array.isArray(body.musicPlaylist)
+          ? body.musicPlaylist.map((s) => String(s).trim()).filter(Boolean).slice(0, 100)
+          : (typeof body.musicPlaylistText === 'string'
+            ? body.musicPlaylistText.split(/\r?\n/).map((s) => s.trim()).filter(Boolean).slice(0, 100)
+            : []),
         welcomeChannelId: body.welcomeChannelId || '',
         autoRoleId: body.autoRoleId || '',
         mcStatusChannelId: body.mcStatusChannelId || '',
