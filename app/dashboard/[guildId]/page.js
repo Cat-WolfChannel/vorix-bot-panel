@@ -24,6 +24,7 @@ const emptyConfig = {
   enableAntiRaid: true,
   enableMusic: true,
   musicVoiceChannelId: '',
+  musicPlaylistText: '',
   teamRoleId: '',
   announceChannelId: '',
   announceRoleIds: [],
@@ -190,6 +191,7 @@ export default function GuildSettings() {
           enableAntiRaid: cfg.enableAntiRaid !== false,
           enableMusic: cfg.enableMusic !== false,
           musicVoiceChannelId: cfg.musicVoiceChannelId || '',
+          musicPlaylistText: Array.isArray(cfg.musicPlaylist) ? cfg.musicPlaylist.join('\n') : (cfg.musicPlaylistText || ''),
           modLogChannelId: cfg.modLogChannelId || '',
           mcStatusIntervalMinutes: interval,
           mcStatusOnlyOnChange: cfg.mcStatusOnlyOnChange !== false,
@@ -246,7 +248,15 @@ export default function GuildSettings() {
       const res = await fetch(`/api/guilds/${guildId}/config`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...config, enableMusic: true }),
+        body: JSON.stringify({
+          ...config,
+          enableMusic: true,
+          musicPlaylist: (config.musicPlaylistText || '')
+            .split(/\r?\n/)
+            .map((s) => s.trim())
+            .filter(Boolean)
+            .slice(0, 100),
+        }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Speichern fehlgeschlagen');
@@ -381,17 +391,12 @@ export default function GuildSettings() {
       {activeSection === 'moderation' && (
         <div className={`card ${!config.enableModeration ? 'card-off' : ''}`}>
           <div className="card-head"><h3>Moderation, Automod & Anti-Raid</h3></div>
-          <p className="muted" style={{ marginBottom: '1rem' }}>
-            Nur über das Menü (☰). Kick, Ban, Timeout, Warn, Clear, Umfragen, Giveaways – plus Automod und Anti-Raid.
-          </p>
           <Toggle id="enableModeration" label="Moderation-Befehle" checked={config.enableModeration} onChange={(v) => setToggle('enableModeration', v)} />
           <div className={config.enableModeration ? '' : 'fields-off'}>
             <ChannelSelect label="Mod-Log Kanal" fieldKey="modLogChannelId" value={config.modLogChannelId} onChange={setField} channels={textChannels} disabled={!config.enableModeration} />
-            <p className="muted" style={{ marginTop: '-0.5rem', marginBottom: '1rem', fontSize: '0.85rem' }}>Leer = Ticket-Log wird genutzt (falls gesetzt).</p>
+            <Toggle id="enableAutomod" label="Automod (Spam & Invite-Links)" checked={config.enableAutomod} onChange={(v) => setToggle('enableAutomod', v)} />
+            <Toggle id="enableAntiRaid" label="Anti-Raid (Massenjoin-Schutz)" checked={config.enableAntiRaid} onChange={(v) => setToggle('enableAntiRaid', v)} />
           </div>
-          <Toggle id="enableAutomod" label="Automod (Spam & Invite-Links)" checked={config.enableAutomod} onChange={(v) => setToggle('enableAutomod', v)} />
-          <Toggle id="enableAntiRaid" label="Anti-Raid (Massenjoin-Schutz)" checked={config.enableAntiRaid} onChange={(v) => setToggle('enableAntiRaid', v)} />
-          <p className="muted" style={{ marginTop: '0.75rem', fontSize: '0.85rem' }}>Befehle: !kick !ban !unban !timeout !untimeout !warn !warnings !clear !poll !giveaway</p>
         </div>
       )}
 
@@ -401,18 +406,14 @@ export default function GuildSettings() {
           <Toggle id="enableAnnounce" label="Ankündigungen (!announce)" checked={config.enableAnnounce} onChange={(v) => setToggle('enableAnnounce', v)} />
           <div className={config.enableAnnounce ? '' : 'fields-off'}>
             <ChannelSelect label="Ankündigungs-Kanal" fieldKey="announceChannelId" value={config.announceChannelId} onChange={setField} channels={textChannels} disabled={!config.enableAnnounce} />
-            <label>Ankündigungs-Rollen (dürfen !announce nutzen)</label>
+            <label>Ankündigungs-Rollen</label>
             <div className={`checkbox-list ${!config.enableAnnounce ? 'fields-off' : ''}`}>
-              {roles.length === 0 ? (
-                <p className="muted" style={{ padding: '0.75rem' }}>Keine Rollen gefunden</p>
-              ) : (
-                roles.map((r) => (
-                  <label key={r.id} className="checkbox-item">
-                    <input type="checkbox" checked={(config.announceRoleIds || []).includes(r.id)} disabled={!config.enableAnnounce} onChange={() => toggleAnnounceRole(r.id)} />
-                    <span>@{r.name}</span>
-                  </label>
-                ))
-              )}
+              {roles.map((r) => (
+                <label key={r.id} className="checkbox-item">
+                  <input type="checkbox" checked={(config.announceRoleIds || []).includes(r.id)} disabled={!config.enableAnnounce} onChange={() => toggleAnnounceRole(r.id)} />
+                  <span>@{r.name}</span>
+                </label>
+              ))}
             </div>
           </div>
         </div>
@@ -423,32 +424,14 @@ export default function GuildSettings() {
           <div className="card-head"><h3>Minecraft Status</h3></div>
           <Toggle id="enableMcStatus" label="Minecraft Status-Updates" checked={config.enableMcStatus} onChange={(v) => setToggle('enableMcStatus', v)} />
           <div className={config.enableMcStatus ? '' : 'fields-off'}>
-            <p className="muted" style={{ marginBottom: '1rem' }}>Host/IP und Port. Leer = nicht anzeigen.</p>
             <ChannelSelect label="Status-Kanal" fieldKey="mcStatusChannelId" value={config.mcStatusChannelId} onChange={setField} channels={textChannels} disabled={!config.enableMcStatus} />
             <div className={!config.enableMcStatus ? 'field-disabled' : ''}>
               <label htmlFor="mcStatusIntervalMinutes">Auto-Update Intervall</label>
-              <select id="mcStatusIntervalMinutes" name="mcStatusIntervalMinutes" value={intervalKnown ? String(intervalValue) : String(intervalValue || 5)} disabled={!config.enableMcStatus} onChange={(e) => setField('mcStatusIntervalMinutes', Number(e.target.value))}>
-                {!intervalKnown && Number.isFinite(intervalValue) && (<option value={intervalValue}>Alle {intervalValue} Minuten (aktuell)</option>)}
+              <select id="mcStatusIntervalMinutes" value={intervalKnown ? String(intervalValue) : String(intervalValue || 5)} disabled={!config.enableMcStatus} onChange={(e) => setField('mcStatusIntervalMinutes', Number(e.target.value))}>
                 {INTERVAL_OPTIONS.map((o) => (<option key={o.value} value={o.value}>{o.label}</option>))}
               </select>
             </div>
             <Toggle id="mcStatusOnlyOnChange" label="Nur senden wenn sich etwas ändert" checked={config.mcStatusOnlyOnChange} onChange={(v) => setToggle('mcStatusOnlyOnChange', v)} />
-            <div className="field-grid">
-              <TextInput label="Velocity / Proxy Host" fieldKey="mcHost" value={config.mcHost} onChange={setField} placeholder="play.example.com" disabled={!config.enableMcStatus} />
-              <TextInput label="Velocity / Proxy Port" fieldKey="mcPort" value={config.mcPort} onChange={setField} placeholder="25565" inputMode="numeric" disabled={!config.enableMcStatus} />
-              <TextInput label="Paper 1 Name" fieldKey="mcPaper1Name" value={config.mcPaper1Name} onChange={setField} disabled={!config.enableMcStatus} />
-              <TextInput label="Paper 1 Host" fieldKey="mcPaper1Host" value={config.mcPaper1Host} onChange={setField} disabled={!config.enableMcStatus} />
-              <TextInput label="Paper 1 Port" fieldKey="mcPaper1Port" value={config.mcPaper1Port} onChange={setField} inputMode="numeric" disabled={!config.enableMcStatus} />
-              <TextInput label="Paper 2 Name" fieldKey="mcPaper2Name" value={config.mcPaper2Name} onChange={setField} disabled={!config.enableMcStatus} />
-              <TextInput label="Paper 2 Host" fieldKey="mcPaper2Host" value={config.mcPaper2Host} onChange={setField} disabled={!config.enableMcStatus} />
-              <TextInput label="Paper 2 Port" fieldKey="mcPaper2Port" value={config.mcPaper2Port} onChange={setField} inputMode="numeric" disabled={!config.enableMcStatus} />
-              <TextInput label="Paper 3 Name" fieldKey="mcPaper3Name" value={config.mcPaper3Name} onChange={setField} disabled={!config.enableMcStatus} />
-              <TextInput label="Paper 3 Host" fieldKey="mcPaper3Host" value={config.mcPaper3Host} onChange={setField} disabled={!config.enableMcStatus} />
-              <TextInput label="Paper 3 Port" fieldKey="mcPaper3Port" value={config.mcPaper3Port} onChange={setField} inputMode="numeric" disabled={!config.enableMcStatus} />
-              <TextInput label="Paper 4 Name" fieldKey="mcPaper4Name" value={config.mcPaper4Name} onChange={setField} disabled={!config.enableMcStatus} />
-              <TextInput label="Paper 4 Host" fieldKey="mcPaper4Host" value={config.mcPaper4Host} onChange={setField} disabled={!config.enableMcStatus} />
-              <TextInput label="Paper 4 Port" fieldKey="mcPaper4Port" value={config.mcPaper4Port} onChange={setField} inputMode="numeric" disabled={!config.enableMcStatus} />
-            </div>
           </div>
         </div>
       )}
@@ -457,7 +440,8 @@ export default function GuildSettings() {
         <div className="card">
           <div className="card-head"><h3>Musik</h3></div>
           <p className="muted" style={{ marginBottom: '1rem' }}>
-            Sprachkanal, in dem der Bot dauerhaft bleiben soll (24/7).
+            24/7-Kanal und Playlist. Playlist läuft in Endlosschleife, aber nur wenn jemand im Sprachkanal ist.
+            Mit !play hat der Wunsch-Song Vorrang; danach geht die Playlist weiter.
           </p>
           <ChannelSelect
             label="24/7 Musik-Sprachkanal"
@@ -466,9 +450,33 @@ export default function GuildSettings() {
             onChange={setField}
             channels={voiceChannels}
           />
-          <p className="muted" style={{ marginTop: '0.5rem', fontSize: '0.85rem' }}>
-            Leer = kein fester Kanal. Der Bot joint beim Start in diesen Kanal, wenn gesetzt.
-          </p>
+          <div style={{ marginTop: '1rem' }}>
+            <label htmlFor="musicPlaylistText">Playlist (ein Eintrag pro Zeile)</label>
+            <p className="muted" style={{ marginBottom: '0.35rem', fontSize: '0.85rem' }}>
+              SoundCloud-Links oder Suchbegriffe. Max. 100 Zeilen.
+            </p>
+            <textarea
+              id="musicPlaylistText"
+              name="musicPlaylistText"
+              rows={10}
+              value={config.musicPlaylistText || ''}
+              onChange={(e) => setField('musicPlaylistText', e.target.value)}
+              placeholder={'lofi hip hop\nhttps://soundcloud.com/...\nThriller Michael Jackson'}
+              style={{
+                width: '100%',
+                appearance: 'none',
+                border: '1px solid rgba(155, 48, 255, 0.25)',
+                background: 'rgba(10, 6, 20, 0.65)',
+                color: 'inherit',
+                borderRadius: 12,
+                padding: '0.7rem 0.8rem',
+                fontSize: '0.95rem',
+                fontFamily: 'inherit',
+                resize: 'vertical',
+                outline: 'none',
+              }}
+            />
+          </div>
         </div>
       )}
 
