@@ -246,7 +246,7 @@ export default function GuildSettings() {
       const res = await fetch(`/api/guilds/${guildId}/config`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(config),
+        body: JSON.stringify({ ...config, enableMusic: true }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Speichern fehlgeschlagen');
@@ -454,29 +454,20 @@ export default function GuildSettings() {
       )}
 
       {activeSection === 'music' && (
-        <div className={`card ${!config.enableMusic ? 'card-off' : ''}`}>
+        <div className="card">
           <div className="card-head"><h3>Musik</h3></div>
           <p className="muted" style={{ marginBottom: '1rem' }}>
-            Lavalink-Zugang (Host/Port/Passwort) liegt in den Bot-Environment-Variablen.
-            Hier legst du fest, ob Musik an ist und in welchem Sprachkanal der Bot dauerhaft spielen soll.
+            Sprachkanal, in dem der Bot dauerhaft bleiben soll (24/7).
           </p>
-          <Toggle id="enableMusic" label="Musik aktiv" checked={config.enableMusic !== false} onChange={(v) => setToggle('enableMusic', v)} />
-          <div className={config.enableMusic ? '' : 'fields-off'}>
-            <ChannelSelect
-              label="24/7 Musik-Sprachkanal"
-              fieldKey="musicVoiceChannelId"
-              value={config.musicVoiceChannelId}
-              onChange={setField}
-              channels={voiceChannels}
-              disabled={!config.enableMusic}
-            />
-            <p className="muted" style={{ marginTop: '-0.35rem', marginBottom: '1rem', fontSize: '0.85rem' }}>
-              Wenn gesetzt, verbindet sich der Bot in diesen Sprachkanal und kann dort durchgehend Musik abspielen
-              (sobald Lavalink + Music-Befehle im Bot laufen). Leer = kein fester Kanal.
-            </p>
-          </div>
-          <p className="muted" style={{ fontSize: '0.85rem' }}>
-            Env: LAVALINK_HOST, LAVALINK_PORT, LAVALINK_PASSWORD (optional LAVALINK_SECURE=false)
+          <ChannelSelect
+            label="24/7 Musik-Sprachkanal"
+            fieldKey="musicVoiceChannelId"
+            value={config.musicVoiceChannelId}
+            onChange={setField}
+            channels={voiceChannels}
+          />
+          <p className="muted" style={{ marginTop: '0.5rem', fontSize: '0.85rem' }}>
+            Leer = kein fester Kanal. Der Bot joint beim Start in diesen Kanal, wenn gesetzt.
           </p>
         </div>
       )}
