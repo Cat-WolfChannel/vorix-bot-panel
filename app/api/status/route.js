@@ -1,13 +1,17 @@
 export const dynamic = 'force-dynamic';
 
 /**
- * Liest Monitor-Status von UptimeRobot (API-Key in Vercel Env).
- * Env: UPTIMEROBOT_API_KEY
- * Optional: UPTIMEROBOT_PSP_ID (Public Status Page ID, falls genutzt)
+ * Liest Monitor-Status von UptimeRobot.
+ * Env: Uptime_VorixBotPanel_Key
  */
 export async function GET() {
   const started = Date.now();
-  const apiKey = (process.env.UPTIMEROBOT_API_KEY || '').trim();
+  const apiKey = (
+    process.env.Uptime_VorixBotPanel_Key ||
+    process.env.UPTIME_VORIXBOTPANEL_KEY ||
+    process.env.UPTIMEROBOT_API_KEY ||
+    ''
+  ).trim();
 
   if (!apiKey) {
     return Response.json(
@@ -15,7 +19,7 @@ export async function GET() {
         ok: false,
         source: 'none',
         error:
-          'UPTIMEROBOT_API_KEY fehlt in den Vercel Environment Variables.',
+          'Uptime_VorixBotPanel_Key fehlt in den Vercel Environment Variables.',
         monitors: [],
         timestamp: new Date().toISOString(),
         latencyMs: Date.now() - started,
@@ -57,7 +61,6 @@ export async function GET() {
     }
 
     const monitors = data.monitors.map((m) => {
-      // 0 = paused, 1 = not checked, 2 = up, 8 = seems down, 9 = down
       const status = Number(m.status);
       const up = status === 2;
       const down = status === 9 || status === 8;
@@ -88,7 +91,8 @@ export async function GET() {
     });
 
     const anyDown = monitors.some((m) => m.down);
-    const allUp = monitors.length > 0 && monitors.every((m) => m.up || m.status === 0);
+    const allUp =
+      monitors.length > 0 && monitors.every((m) => m.up || m.status === 0);
 
     return Response.json(
       {
@@ -99,7 +103,10 @@ export async function GET() {
         timestamp: new Date().toISOString(),
         latencyMs: Date.now() - started,
       },
-      { status: anyDown ? 503 : 200, headers: { 'Cache-Control': 'no-store, max-age=0' } }
+      {
+        status: anyDown ? 503 : 200,
+        headers: { 'Cache-Control': 'no-store, max-age=0' },
+      }
     );
   } catch (err) {
     return Response.json(
