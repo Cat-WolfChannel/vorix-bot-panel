@@ -2,13 +2,13 @@ export const dynamic = 'force-dynamic';
 
 /**
  * Liest Monitor-Status von UptimeRobot.
- * Env: Uptime_VorixBotPanel_Key
+ * Env: UPTIME_VORIXBOTPANEL_KEY
  */
 export async function GET() {
   const started = Date.now();
   const apiKey = (
-    process.env.Uptime_VorixBotPanel_Key ||
     process.env.UPTIME_VORIXBOTPANEL_KEY ||
+    process.env.Uptime_VorixBotPanel_Key ||
     process.env.UPTIMEROBOT_API_KEY ||
     ''
   ).trim();
@@ -19,7 +19,7 @@ export async function GET() {
         ok: false,
         source: 'none',
         error:
-          'Uptime_VorixBotPanel_Key fehlt in den Vercel Environment Variables.',
+          'UPTIME_VORIXBOTPANEL_KEY fehlt in den Vercel Environment Variables.',
         monitors: [],
         timestamp: new Date().toISOString(),
         latencyMs: Date.now() - started,
