@@ -86,7 +86,6 @@ export default function StatusPage() {
           </button>
         </div>
 
-        {/* UptimeRobot Badge – bleibt hier, kein Zwangs-Redirect */}
         <div
           style={{
             display: 'flex',
@@ -110,7 +109,6 @@ export default function StatusPage() {
               style={{ display: 'block', maxWidth: '100%', height: 'auto' }}
             />
           </picture>
-          {/* Fallback iframe falls SVG blockiert */}
           <iframe
             src={BADGE_IFRAME}
             title="VorixSystems"
@@ -123,12 +121,6 @@ export default function StatusPage() {
         {error && (
           <div className="alert alert-error" style={{ marginBottom: '1rem' }}>
             {error}
-            {error.includes('UPTIMEROBOT_API_KEY') && (
-              <span>
-                {' '}
-                Optional: API-Key in Vercel setzen für die Monitor-Liste unten.
-              </span>
-            )}
           </div>
         )}
 
