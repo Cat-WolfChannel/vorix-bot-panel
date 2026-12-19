@@ -3,13 +3,6 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 
-const BADGE_LIGHT =
-  'https://badge.uptimerobot.com/psp/3fb68d034598af5844f26b41961a945a.svg?style=logo&theme=light';
-const BADGE_DARK =
-  'https://badge.uptimerobot.com/psp/3fb68d034598af5844f26b41961a945a.svg?style=logo&theme=dark';
-const BADGE_IFRAME =
-  'https://badge.uptimerobot.com/psp/3fb68d034598af5844f26b41961a945a?style=logo';
-
 function StatusDot({ up, down, loading }) {
   const color = loading ? '#a78bfa' : down ? '#f2555a' : up ? '#3dd68c' : '#fbbf24';
   return (
@@ -72,7 +65,7 @@ export default function StatusPage() {
               VØRIX Status
             </div>
             <p className="muted" style={{ margin: '0.3rem 0 0', fontSize: '0.88rem' }}>
-              Live-Status – Anzeige auf dieser Seite
+              Live-Status der Systeme
             </p>
           </div>
           <button
@@ -86,117 +79,104 @@ export default function StatusPage() {
           </button>
         </div>
 
-        <div
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            gap: '0.75rem',
-            marginBottom: '1.35rem',
-            padding: '1.25rem 1rem',
-            borderRadius: 14,
-            border: '1px solid rgba(155, 48, 255, 0.25)',
-            background: 'rgba(10, 6, 20, 0.5)',
-          }}
-        >
-          <picture>
-            <source media="(prefers-color-scheme: dark)" srcSet={BADGE_DARK} />
-            <img
-              src={BADGE_LIGHT}
-              alt="VorixSystems Status"
-              width={181}
-              height={20}
-              style={{ display: 'block', maxWidth: '100%', height: 'auto' }}
-            />
-          </picture>
-          <iframe
-            src={BADGE_IFRAME}
-            title="VorixSystems"
-            width={181}
-            height={20}
-            style={{ border: 0, colorScheme: 'light dark', maxWidth: '100%' }}
-          />
-        </div>
-
         {error && (
           <div className="alert alert-error" style={{ marginBottom: '1rem' }}>
             {error}
           </div>
         )}
 
-        {monitors.length > 0 && (
-          <>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.75rem',
+            marginBottom: '1rem',
+            padding: '0.85rem 1rem',
+            borderRadius: 14,
+            background:
+              loading && !data
+                ? 'rgba(155, 48, 255, 0.1)'
+                : overallOk
+                  ? 'rgba(61, 214, 140, 0.1)'
+                  : 'rgba(242, 85, 90, 0.1)',
+            border: `1px solid ${
+              loading && !data
+                ? 'rgba(155,48,255,0.3)'
+                : overallOk
+                  ? 'rgba(61,214,140,0.35)'
+                  : 'rgba(242,85,90,0.35)'
+            }`,
+          }}
+        >
+          <StatusDot
+            up={!!overallOk}
+            down={!overallOk && !loading}
+            loading={loading && !data}
+          />
+          <div>
+            <div style={{ fontWeight: 650 }}>
+              {loading && !data
+                ? 'Status wird geladen…'
+                : overallOk
+                  ? 'Alle Systeme online'
+                  : monitors.length
+                    ? 'Störungen erkannt'
+                    : 'Keine Daten'}
+            </div>
+            {data?.timestamp && (
+              <div className="muted" style={{ fontSize: '0.8rem', marginTop: 2 }}>
+                Stand: {new Date(data.timestamp).toLocaleString('de-DE')}
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
+          {loading && !monitors.length && (
+            <p className="muted" style={{ margin: 0 }}>
+              Monitore werden geladen…
+            </p>
+          )}
+          {!loading && !monitors.length && !error && (
+            <p className="muted" style={{ margin: 0 }}>
+              Keine Monitore gefunden.
+            </p>
+          )}
+          {monitors.map((m) => (
             <div
+              key={m.id}
               style={{
                 display: 'flex',
                 alignItems: 'center',
                 gap: '0.75rem',
-                marginBottom: '1rem',
-                padding: '0.85rem 1rem',
+                padding: '0.8rem 1rem',
                 borderRadius: 14,
-                background: overallOk
-                  ? 'rgba(61, 214, 140, 0.1)'
-                  : 'rgba(242, 85, 90, 0.1)',
-                border: `1px solid ${
-                  overallOk ? 'rgba(61,214,140,0.35)' : 'rgba(242,85,90,0.35)'
-                }`,
+                border: '1px solid rgba(155, 48, 255, 0.2)',
+                background: 'rgba(10, 6, 20, 0.45)',
               }}
             >
-              <StatusDot up={!!overallOk} down={!overallOk} loading={false} />
-              <div>
-                <div style={{ fontWeight: 650 }}>
-                  {overallOk ? 'Alle Monitore online' : 'Störungen erkannt'}
-                </div>
-                {data?.timestamp && (
+              <StatusDot up={m.up} down={m.down} loading={false} />
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontWeight: 600 }}>{m.name}</div>
+                {m.uptimeRatio != null && (
                   <div className="muted" style={{ fontSize: '0.8rem', marginTop: 2 }}>
-                    Stand: {new Date(data.timestamp).toLocaleString('de-DE')}
+                    Uptime: {Number(m.uptimeRatio).toFixed(3)}%
                   </div>
                 )}
               </div>
+              <span
+                style={{
+                  fontSize: '0.75rem',
+                  fontWeight: 700,
+                  textTransform: 'uppercase',
+                  color: m.down ? '#f2555a' : m.up ? '#3dd68c' : '#fbbf24',
+                }}
+              >
+                {m.statusLabel}
+              </span>
             </div>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
-              {monitors.map((m) => (
-                <div
-                  key={m.id}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.75rem',
-                    padding: '0.8rem 1rem',
-                    borderRadius: 14,
-                    border: '1px solid rgba(155, 48, 255, 0.2)',
-                    background: 'rgba(10, 6, 20, 0.45)',
-                  }}
-                >
-                  <StatusDot up={m.up} down={m.down} loading={false} />
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontWeight: 600 }}>{m.name}</div>
-                    {m.uptimeRatio != null && (
-                      <div className="muted" style={{ fontSize: '0.8rem', marginTop: 2 }}>
-                        Uptime: {Number(m.uptimeRatio).toFixed(3)}%
-                      </div>
-                    )}
-                  </div>
-                  <span
-                    style={{
-                      fontSize: '0.75rem',
-                      fontWeight: 700,
-                      textTransform: 'uppercase',
-                      color: m.down ? '#f2555a' : m.up ? '#3dd68c' : '#fbbf24',
-                    }}
-                  >
-                    {m.statusLabel}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </>
-        )}
-
-        <p className="muted" style={{ marginTop: '1.15rem', marginBottom: 0, fontSize: '0.78rem' }}>
-          Badge von UptimeRobot – eingebettet auf dieser Seite, ohne automatische Weiterleitung.
-        </p>
+          ))}
+        </div>
       </div>
     </div>
   );
