@@ -3,6 +3,12 @@
 import { useSession, signIn, signOut } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
+import Link from 'next/link';
+
+const BADGE_LIGHT =
+  'https://badge.uptimerobot.com/psp/3fb68d034598af5844f26b41961a945a.svg?style=logo&theme=light';
+const BADGE_DARK =
+  'https://badge.uptimerobot.com/psp/3fb68d034598af5844f26b41961a945a.svg?style=logo&theme=dark';
 
 export default function Home() {
   const { data: session, status } = useSession();
@@ -56,6 +62,32 @@ export default function Home() {
                 Mit Discord anmelden
               </button>
             )}
+          </div>
+
+          <div
+            style={{
+              marginTop: '1.5rem',
+              paddingTop: '1.15rem',
+              borderTop: '1px solid rgba(155, 48, 255, 0.2)',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              gap: '0.65rem',
+            }}
+          >
+            <Link href="/status" className="muted" style={{ fontSize: '0.85rem' }}>
+              Systemstatus
+            </Link>
+            <picture>
+              <source media="(prefers-color-scheme: dark)" srcSet={BADGE_DARK} />
+              <img
+                src={BADGE_LIGHT}
+                alt="VorixSystems Status"
+                width={181}
+                height={20}
+                style={{ display: 'block' }}
+              />
+            </picture>
           </div>
         </div>
 
